@@ -12,6 +12,7 @@
   [hidden] { display: none !important; }
   nav { width: 220px; flex: none; background: #0f172a; color: #cbd5e1; padding: 24px 12px; position: sticky; top: 0; height: 100vh; }
   nav strong { display: block; color: #fff; font-size: 17px; padding: 0 12px 20px; }
+  nav .subtitulo { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #94a3b8; }
   nav a { display: block; padding: 10px 12px; border-radius: 8px; color: inherit; text-decoration: none; font-weight: 600; margin-bottom: 4px; }
   nav a:hover { background: rgba(255,255,255,.08); }
   nav a[aria-current="page"] { background: var(--marca); color: #fff; }
@@ -249,7 +250,7 @@
 </head>
 <body>
 <nav aria-label="Menú principal">
-  <strong>AlayIA Tickets</strong>
+  <strong>AlayIA Tickets<span class="subtitulo">Soporte OneTrust</span></strong>
   <a href="#dashboard">Dashboard</a>
   <a href="#configuracion">Configuración</a>
   <a href="#informe">Informe</a>
@@ -1383,7 +1384,7 @@ document.getElementById('descargar-pdf').onclick = () => {
   print();
 };
 // Subir este número con cada cambio que se entregue.
-const VERSION = '1.0';
+const VERSION = '1.1';
 document.getElementById('version').textContent = `Versión ${VERSION}`;
 window.onhashchange = cambiarVista;
 // El botón vuelve a mostrar las alertas que se cerraron.

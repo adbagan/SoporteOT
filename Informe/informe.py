@@ -139,7 +139,7 @@ paso('4.9. Menú: Configuración', ['En el menú lateral elige Configuración',
     'Cuando llega una organización nueva, su nombre se agrega solo a la lista, activado y con Criticidad',
     'Se ven hasta 3 una bajo otra; las siguientes quedan encima',
     'Más abajo puedes consultar la dirección de la API y los endpoints'], '8_configuracion.png', 'Vista Configuración')
-d.add_paragraph('Versión de la aplicación: 1.0 (se ve bajo el menú lateral). Al abrir o actualizar la página siempre se muestra el Dashboard.')
+d.add_paragraph('Versión de la aplicación: 1.1 (se ve bajo el menú lateral). En el menú, bajo AlayIA Tickets, se lee Soporte OneTrust. Al abrir o actualizar la página siempre se muestra el Dashboard.')
 paso('4.10. Menú: Informe, pestaña Datos', ['En el menú lateral elige Informe', 'En la pestaña Datos revisa los totales de todos los tickets',
     'Pulsa Imprimir o guardar PDF para conservarlo'], '9_informe.png', 'Vista Informe')
 paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar informe',
