@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets</title>
+<style>
+  :root { --fondo: #f6f8fb; --panel: #fff; --borde: #dbe2ea; --texto: #0f172a; --suave: #475569;
+          --marca: #0072b2; --marca-oscura: #005583; --sombra: 0 1px 2px rgba(15,23,42,.05), 0 6px 20px rgba(15,23,42,.05); }
+  * { box-sizing: border-box; }
+  body { margin: 0; display: flex; min-height: 100vh; background: var(--fondo); color: var(--texto); font: 14px/1.5 "Segoe UI", system-ui, Arial, sans-serif; }
+  [hidden] { display: none !important; }
+  nav { width: 220px; flex: none; background: #0f172a; color: #cbd5e1; padding: 24px 12px; position: sticky; top: 0; height: 100vh; }
+  nav strong { display: block; color: #fff; font-size: 17px; padding: 0 12px 20px; }
+  nav a { display: block; padding: 10px 12px; border-radius: 8px; color: inherit; text-decoration: none; font-weight: 600; margin-bottom: 4px; }
+  nav a:hover { background: rgba(255,255,255,.08); }
+  nav a[aria-current="page"] { background: var(--marca); color: #fff; }
+  .contenido { flex: 1; min-width: 0; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; background: #fff; padding: 20px 28px; border-bottom: 1px solid var(--borde); }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+  header p { margin: 0; color: var(--suave); }
+  main { padding: 20px 28px 40px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { padding: 8px 16px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: var(--marca); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid #e69f00; outline-offset: 2px; }
+  #exportar { background: var(--marca); border-color: var(--marca); color: #fff; }
+  .acciones { display: flex; gap: 8px; }
+  .pestanas { display: flex; gap: 4px; border-bottom: 2px solid var(--borde); margin-bottom: 8px; }
+  .pestanas button, .pestanas button:hover:not(:disabled) { border: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; background: none; margin-bottom: -2px; padding: 10px 24px; color: var(--suave); font-size: 15px; }
+  .pestanas button:hover:not(:disabled) { background: #e8eef5; }
+  .pestanas button[aria-selected="true"] { border-bottom-color: var(--marca); color: var(--marca-oscura); background: #fff; }
+  section > p, .descripcion { color: var(--suave); margin: 0 0 12px; }
+  h2.seccion { font-size: 18px; margin: 24px 0 0; }
+  .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-left: 6px solid var(--acento, var(--marca)); border-radius: 12px; padding: 12px 16px; box-shadow: var(--sombra); color: var(--suave); font-weight: 600; }
+  .tarjeta strong { display: block; font-size: 30px; line-height: 1.15; color: var(--texto); }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra); padding: 16px 20px; min-width: 0; }
+  .panel h2, .panel h3 { margin: 0; font-size: 15px; }
+  .panel > p { margin: 0 0 12px; color: var(--suave); font-size: 13px; }
+  .ancho { grid-column: 1 / -1; }
+  #vista-dashboard .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) { #vista-dashboard .rejilla { grid-template-columns: minmax(0, 1fr); } }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; font-size: 13px; color: var(--suave); }
+  .leyenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; }
+  .barra-fila { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 32px; align-items: center; gap: 12px; margin: 10px 0; }
+  .barra-fila span:first-child { font-weight: 600; overflow-wrap: anywhere; }
+  .barra-fila > b { text-align: right; }
+  .pista { display: flex; gap: 2px; height: 22px; }
+  .tramo { min-width: 22px; font-size: 12px; font-weight: 700; text-align: center; line-height: 22px; color: #fff; }
+  .tramo.claro { color: #0f172a; }
+  .tramo:last-child { border-radius: 0 4px 4px 0; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; background: var(--panel); border: 1px solid var(--borde); padding: 16px; border-radius: 12px; box-shadow: var(--sombra); }
+  .filtros label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; font-size: 12px; font-weight: 600; color: var(--suave); }
+  .filtros label:first-child { flex: 2 1 240px; }
+  .filtros input, .filtros select, .paginas select { padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; color: var(--texto); font-weight: 400; }
+  .filtros input, .filtros select { width: 100%; }
+  .cuenta { color: var(--suave); margin: 12px 4px 8px; }
+  .tabla { overflow-x: auto; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--borde); font-size: 13px; }
+  th { background: #eef2f7; white-space: nowrap; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  th button, th button:hover:not(:disabled) { all: unset; cursor: pointer; }
+  th button:focus-visible { outline: 3px solid #e69f00; }
+  #filas td:nth-child(2) { font-weight: 600; min-width: 200px; }
+  #filas td:nth-child(1), #filas td:last-child { white-space: nowrap; }
+  #filas tr, #sla-filas tr { cursor: pointer; }
+  #filas tr:hover, #sla-filas tr:hover { background: #dceefb; box-shadow: inset 5px 0 0 var(--marca); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .enlace { all: unset; cursor: pointer; color: var(--marca-oscura); font-weight: 700; text-decoration: underline; white-space: nowrap; }
+  .enlace:focus-visible { outline: 3px solid #e69f00; }
+  .etiqueta { display: inline-block; white-space: nowrap; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid; }
+  .etiqueta::before { margin-right: 5px; }
+  .status-open { background: #e0f0fa; color: #004c77; } .status-open::before { content: "○"; }
+  .status-in_progress { background: #fdf3da; color: #6b4a00; } .status-in_progress::before { content: "◐"; }
+  .status-closed { background: #ddf3ec; color: #005c43; } .status-closed::before { content: "✓"; }
+  .priority-high { background: #fbe4d5; color: #8a3b00; } .priority-high::before { content: "▲"; }
+  .priority-medium { background: #fdf3da; color: #6b4a00; } .priority-medium::before { content: "■"; }
+  .priority-low { background: #eef2f7; color: #334155; } .priority-low::before { content: "▼"; }
+  .sla-vencido { background: #fbe4d5; color: #8a3b00; } .sla-vencido::before { content: "⚠"; }
+  .sla-plazo { background: #e0f0fa; color: #004c77; } .sla-plazo::before { content: "✓"; }
+  .paginas { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
+  .paginas label { margin-right: auto; color: var(--suave); }
+  dialog { width: min(720px, 94vw); max-height: 88vh; border: 0; border-radius: 16px; padding: 28px; color: var(--texto); box-shadow: 0 24px 64px rgba(15,23,42,.35); }
+  dialog::backdrop { background: rgba(15,23,42,.55); }
+  dialog h2 { margin: 0 0 20px; padding-bottom: 12px; border-bottom: 1px solid var(--borde); font-size: 20px; }
+  dialog dl { display: grid; grid-template-columns: 170px 1fr; gap: 10px 16px; }
+  dialog dt { color: var(--suave); font-weight: 600; }
+  dialog dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #vista-informe td + td, #vista-informe th + th { text-align: right; }
+  .panel td { overflow-wrap: anywhere; }
+  .barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .barra p { margin: 0; }
+  @media (max-width: 800px) {
+    body { display: block; }
+    nav { width: auto; height: auto; position: static; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+    nav strong { display: none; }
+    nav a { margin: 0; }
+    header, main { padding-left: 12px; padding-right: 12px; }
+    dialog dl { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media print {
+    nav, header .acciones, .barra button { display: none !important; }
+    body { display: block; background: #fff; }
+    .panel { box-shadow: none; break-inside: avoid; }
+  }
+  .panel { border-radius: 16px; padding: 20px 22px; }
+  .panel h3 { font-size: 16px; }
+  .barra-fila { margin: 14px 0; }
+  .pista-fondo { background: #eef2f7; border-radius: 99px; overflow: hidden; }
+  .pista { height: 22px; border-radius: 99px; overflow: hidden; transform-origin: left; animation: crecer .6s ease-out; }
+  .tramo:last-child { border-radius: 0; }
+  .tramo { transition: filter .12s; } .tramo:hover { filter: brightness(1.12); }
+  .dona { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; padding: 8px 0; }
+  .dona svg { width: 190px; height: 190px; flex: none; }
+  .dona circle { transition: stroke-width .12s; } .dona circle[data-valor]:hover { stroke-width: 7.5; }
+  .dona .centro { font-size: 9px; font-weight: 800; fill: var(--texto); }
+  .dona .sub { font-size: 3.2px; fill: var(--suave); }
+  .dona ul { list-style: none; margin: 0; padding: 0; min-width: 170px; flex: 1; max-width: 260px; }
+  .dona li { display: grid; grid-template-columns: 12px 1fr auto 44px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--borde); }
+  .dona li i { width: 12px; height: 12px; border-radius: 4px; }
+  .dona li span:last-child { color: var(--suave); text-align: right; }
+  .linea { overflow-x: auto; }
+  .linea svg { display: block; width: 100%; min-width: 620px; height: auto; }
+  .linea text { font-size: 11px; fill: var(--suave); }
+  .linea .valor { font-weight: 800; fill: var(--texto); }
+  .destacado { background: linear-gradient(135deg, #0f172a, #0b4f7c); color: #e2e8f0; border-radius: 16px; padding: 18px 20px; box-shadow: var(--sombra); font-weight: 600; }
+  .destacado strong { display: block; font-size: 26px; line-height: 1.2; color: #fff; margin: 4px 0; overflow-wrap: anywhere; }
+  .destacado small { color: #bae6fd; font-weight: 400; font-size: 13px; }
+  @keyframes crecer { from { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .pista { animation: none; } }
+  .etiqueta { background: #eef2f7; color: #334155; }
+  .etiqueta.status-new { background: #efe9fe; color: #4c1d95; } .status-new::before { content: "✦"; }
+  .etiqueta.status-open { background: #e0f0fa; color: #004c77; }
+  .etiqueta.status-in_progress { background: #fdf3da; color: #6b4a00; }
+  .etiqueta.status-closed { background: #ddf3ec; color: #005c43; }
+  .etiqueta.priority-critical { background: #8e2c8a; border-color: #8e2c8a; color: #fff; } .priority-critical::before { content: "⚑"; }
+  .etiqueta.priority-high { background: #fbe4d5; color: #8a3b00; }
+  .etiqueta.priority-medium { background: #fdf3da; color: #6b4a00; }
+  .etiqueta.sla-vencido { background: #fbe4d5; color: #8a3b00; }
+  .etiqueta.sla-plazo { background: #e0f0fa; color: #004c77; }
+  .rejilla, #vista-dashboard .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .rejilla, #vista-dashboard .rejilla { grid-template-columns: minmax(0, 1fr); } }
+  .panel, .tarjeta, .filtros, .tabla { border: 1px solid #b6c2d2; box-shadow: 0 2px 4px rgba(15,23,42,.08), 0 10px 24px rgba(15,23,42,.14); }
+  .tarjeta { border-left: 6px solid var(--acento, var(--marca)); }
+  .panel { border-top: 4px solid var(--marca); }
+  .dona svg { filter: drop-shadow(0 4px 6px rgba(15,23,42,.25)); }
+  .pista { box-shadow: 0 2px 5px rgba(15,23,42,.25); }
+  .linea svg polyline { filter: drop-shadow(0 3px 3px rgba(15,23,42,.2)); }
+  .etiqueta.priority-critical { background: #a50f15; border-color: #a50f15; color: #fff; }
+  #filas tr.critica, #sla-filas tr.critica { background: #fdecec; box-shadow: inset 6px 0 0 #a50f15; }
+  #filas tr.critica:hover, #sla-filas tr.critica:hover { background: #fbd5d5; }
+  #ver-alertas { background: #a50f15; border-color: #a50f15; color: #fff; }
+  #alertas { position: fixed; top: 90px; right: 16px; z-index: 20; width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px 4px; }
+  .ranura { display: grid; flex: none; }
+  .globo { grid-area: 1 / 1; align-self: start; transform: translate(var(--corrimiento), var(--corrimiento)); background: var(--aviso); color: #fff; border: 2px solid #fff; border-radius: 14px; box-shadow: 0 0 0 2px var(--aviso), 0 14px 32px rgba(15,23,42,.45); padding: 10px 12px 12px 16px; animation: entrar .35s ease-out; }
+  .globo.critica { --aviso: #a50f15; } .globo.nueva { --aviso: #0b4f7c; } .globo.organizacion { --aviso: #5b21b6; }
+  .globo .cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
+  .globo .cerrar { background: transparent; border: 0; color: #fff; font-size: 22px; line-height: 1; padding: 0 8px; }
+  .globo .titulo { font-weight: 600; margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .globo .pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+  .globo .pie button { background: #fff; border-color: #fff; color: var(--aviso); padding: 4px 12px; }
+  .grupo-alertas { display: flex; flex-direction: column; gap: 10px; flex: none; }
+  .grupo-alertas h2 { margin: 0; align-self: flex-start; font-size: 13px; padding: 4px 12px; border-radius: 99px; color: #fff; background: #0b4f7c; box-shadow: 0 4px 10px rgba(15,23,42,.3); }
+  .grupo-alertas.critica h2 { background: #a50f15; }
+  .horas .barra-fila { grid-template-columns: minmax(90px, 38%) 1fr 56px; } .horas b { white-space: nowrap; }
+  #cerrar-todas { align-self: flex-end; flex: none; box-shadow: 0 6px 16px rgba(15,23,42,.3); }
+  @keyframes entrar { from { opacity: 0; translate: 110% 0; } }
+  @media (prefers-reduced-motion: reduce) { .globo { animation: none; } }
+  .alertas-config { max-width: 760px; margin-bottom: 20px; }
+  .alertas-config fieldset { border: 1px solid #b6c2d2; border-radius: 12px; margin: 0 0 12px; padding: 8px 14px 12px; }
+  .alertas-config legend { font-weight: 700; padding: 0 6px; }
+  .alertas-config label { display: flex; align-items: center; gap: 10px; padding: 8px 4px; cursor: pointer; }
+  .alertas-config input { width: 18px; height: 18px; accent-color: var(--marca); flex: none; }
+  .alertas-config label small { margin-left: auto; color: var(--suave); white-space: nowrap; }
+  .panel-criticas { border: 2px solid #a50f15; border-top: 6px solid #a50f15; }
+  .panel-criticas h3 { color: #a50f15; }
+  #criticas-filas tr { cursor: pointer; background: #fdecec; }
+  #criticas-filas tr:hover { background: #fbd5d5; }
+  @media print { #alertas { display: none !important; } }
+  .linea .columna { filter: drop-shadow(0 3px 3px rgba(15,23,42,.25)); } .linea .columna:hover { filter: brightness(1.2); }
+  .selector-org { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; background: #e8f2fa; border: 1px solid var(--marca); border-radius: 12px; }
+  .selector-org label { font-weight: 700; color: var(--marca-oscura); }
+  .selector-org select { min-width: 260px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--marca); border-radius: 8px; background: #fff; font-weight: 600; }
+  #aviso-reglas { color: #a50f15; font-weight: 700; margin: 0 0 8px; }
+  .arbol { border: 1px solid #b6c2d2; border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .rama + .rama { border-top: 1px solid var(--borde); }
+  .rama-cabeza { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .rama-cabeza b { cursor: pointer; }
+  .rama-cabeza small { margin-left: auto; color: var(--suave); white-space: nowrap; }
+  .expandir { border: 0; background: none; padding: 0 6px; font-size: 16px; }
+  .rama-hijos { margin: 0 12px 10px 46px; padding-left: 14px; border-left: 2px solid var(--marca); }
+  .generador select { min-width: 220px; }
+  #etiqueta-tipos { font-weight: 700; color: var(--marca-oscura); }
+  #informe-tipos { position: relative; min-width: 290px; }
+  #informe-tipos summary { list-style: none; display: flex; justify-content: space-between; gap: 12px; cursor: pointer; padding: 8px 10px; border: 1px solid var(--marca); border-radius: 8px; background: #fff; font-weight: 600; }
+  #informe-tipos summary::after { content: '▾'; } #informe-tipos[open] summary::after { content: '▴'; }
+  #informe-tipos .opciones { position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 4px); padding: 6px; background: #fff; border: 1px solid var(--marca); border-radius: 8px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
+  #informe-tipos label { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 6px; cursor: pointer; font-weight: 500; color: var(--texto); }
+  #informe-tipos label:hover { background: #e8f2fa; }
+  .generador button:disabled { opacity: .5; }
+  .generador button { background: var(--marca); border-color: var(--marca); color: #fff; margin-left: auto; }
+  .informe-doc .hoja { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 760px; min-height: 940px; margin: 0 auto 20px; padding: 32px 36px; background: #fff; border: 1px solid #b6c2d2; box-shadow: 0 10px 28px rgba(15,23,42,.18); }
+  .informe-cabecera { display: block; position: static; padding: 0 0 12px; border: 0; border-bottom: 3px solid var(--marca); background: none; }
+  .informe-cabecera h2 { margin: 0 0 4px; font-size: 22px; }
+  .informe-cabecera p { margin: 2px 0; }
+  .informe-cabecera .datos { font-weight: 700; color: var(--marca-oscura); }
+  .informe-doc section { border: 1px solid #b6c2d2; border-radius: 12px; padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }
+  .informe-doc section h3 { margin: 0 0 2px; font-size: 16px; }
+  .informe-doc footer { margin-top: auto; text-align: right; font-size: 11px; color: var(--suave); }
+  .informe-doc .pista { animation: none; box-shadow: none; }
+  .informe-doc .cuadricula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; flex: 1; }
+  .informe-doc section .descripcion { font-size: 12px; margin: 0 0 6px; }
+  .informe-doc .dona { flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 4px 0; }
+  .informe-doc .dona svg { filter: none; width: 150px; height: 150px; }
+  .informe-doc .dona ul { width: 100%; max-width: none; min-width: 0; flex: none; font-size: 12px; }
+  .informe-doc .dona li { padding: 0; line-height: 1.35; }
+  .informe-doc .leyenda { font-size: 11px; }
+  .informe-doc .barra-fila { grid-template-columns: minmax(0, 42%) 1fr 24px; gap: 8px; margin: 5px 0; font-size: 12px; line-height: 1.3; }
+  .informe-doc .horas .barra-fila { grid-template-columns: minmax(0, 42%) 1fr 52px; }
+  .informe-doc .pista { height: 18px; }
+  .informe-doc th, .informe-doc td { padding: 4px; }
+  .informe-doc td:first-child, .informe-doc td:last-child { white-space: nowrap; }
+  @media screen and (max-width: 700px) { .informe-doc .cuadricula { grid-template-columns: 1fr; grid-auto-rows: auto; } .informe-doc .hoja { padding: 16px; min-height: 0; } }
+  .informe-doc table { width: 100%; font-size: 11px; }
+  #vista-informe .informe-doc td + td, #vista-informe .informe-doc th + th { text-align: left; }
+  @media print {
+    @page { size: letter portrait; margin: 12mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pestanas, .generador, #panel-generar > .descripcion { display: none !important; }
+    body:has(#vista-informe:not([hidden]) #panel-generar:not([hidden])) header:not(.informe-cabecera) { display: none !important; }
+    main { padding: 0 !important; margin: 0; max-width: none; }
+    .informe-doc .hoja { max-width: none; min-height: 250mm; margin: 0; padding: 0; border: 0; box-shadow: none; gap: 12px; break-after: page; }
+    .informe-doc .hoja:last-child { break-after: auto; }
+    .informe-doc section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Menú principal">
+  <strong>AlayIA Tickets</strong>
+  <a href="#dashboard">Dashboard</a>
+  <a href="#configuracion">Configuración</a>
+  <a href="#informe">Informe</a>
+</nav>
+<div class="contenido">
+<header>
+  <div><h1 id="titulo">Dashboard</h1><p>AlayIA Trust · Ticketera <span id="actualizado"></span></p></div>
+  <div class="acciones">
+    <button id="ver-alertas" hidden></button>
+    <button id="exportar" disabled>Exportar a Excel</button>
+    <button id="actualizar">Actualizar</button>
+  </div>
+</header>
+<main>
+<section id="vista-dashboard">
+<div class="pestanas" role="tablist" aria-label="Secciones del dashboard">
+  <button role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true">General</button>
+  <button role="tab" id="tab-solicitudes" aria-controls="panel-solicitudes" aria-selected="false">Solicitudes</button>
+  <button role="tab" id="tab-sla" aria-controls="panel-sla" aria-selected="false">SLA</button>
+</div>
+<div id="panel-solicitudes" role="tabpanel" aria-labelledby="tab-solicitudes" hidden>
+  <div class="selector-org"><label for="org-solicitudes">Organización a consultar</label><select id="org-solicitudes" data-filtro="organization"><option value="">Todas</option></select></div>
+  <h2 class="seccion">Resumen de solicitudes</h2>
+  <p class="descripcion">Cuántas solicitudes hay y en qué estado están, según la organización elegida y los filtros del listado.</p>
+  <div class="resumen" id="resumen"></div>
+  <h2 class="seccion">Gráficos de solicitudes</h2>
+  <p class="descripcion">Cada barra cuenta solicitudes; el número de la derecha es el total.</p>
+  <div class="rejilla">
+    <div class="panel"><h3>Solicitudes por prioridad</h3><p>Urgencia: crítica, alta, media o baja.</p><div id="g-prioridad"></div></div>
+    <div class="panel"><h3>Solicitudes por estado</h3><p>Nuevas, abiertas, en curso y terminadas.</p><div id="g-estado"></div></div>
+    <div class="panel"><h3>Solicitudes por organización</h3><p>Quién tiene más solicitudes, separadas por estado.</p><div id="g-organizacion"></div></div>
+    <div class="panel"><h3>Solicitudes por tema</h3><p>Proporción de cada tipo de solicitud.</p><div id="g-tema"></div></div>
+  </div>
+  <h2 class="seccion">Listado de solicitudes</h2>
+  <p class="descripcion">Filtra, ordena haciendo clic en un título y abre el detalle haciendo clic en una fila. Las críticas van siempre arriba, en rojo.</p>
+  <div class="filtros">
+    <label>Buscar<input id="buscar" type="search" placeholder="Código, título, descripción…"></label>
+    <label>Estado<select data-filtro="status"></select></label>
+    <label>Prioridad<select data-filtro="priority"></select></label>
+    <label>Tipo (tema)<select data-filtro="type"></select></label>
+    <label>Proyecto<select data-filtro="project"></select></label>
+    <button id="limpiar">Limpiar filtros</button>
+  </div>
+  <p id="estado" class="cuenta" role="status"></p>
+  <div class="tabla">
+    <table>
+      <thead><tr id="cabecera"></tr></thead>
+      <tbody id="filas"></tbody>
+    </table>
+  </div>
+  <div class="paginas">
+    <label>Filas por página <select id="por-pagina"><option>5</option><option selected>10</option><option>25</option><option>50</option></select></label>
+    <button id="anterior">Anterior</button>
+    <span id="pagina"></span>
+    <button id="siguiente">Siguiente</button>
+  </div>
+</div>
+<div id="panel-sla" role="tabpanel" aria-labelledby="tab-sla" hidden>
+  <div class="selector-org"><label for="sla-organizacion">Organización a consultar</label><select id="sla-organizacion"><option value="">Todas</option></select></div>
+  <h2 class="seccion">Resumen de SLA</h2>
+  <p class="descripcion">SLA es el plazo comprometido para atender cada solicitud.</p>
+  <div class="resumen" id="sla-resumen"></div>
+  <h2 class="seccion">Gráficos de SLA</h2>
+  <p class="descripcion">Cuántas solicitudes están vencidas y cuántas en plazo.</p>
+  <div class="rejilla">
+    <div class="panel"><h3>Cumplimiento del SLA</h3><p>Vencidas frente a en plazo.</p><div id="g-sla"></div></div>
+    <div class="panel"><h3>SLA por prioridad</h3><p>Dónde están los vencimientos según la urgencia.</p><div id="g-sla-prioridad"></div></div>
+    <div class="panel"><h3>SLA por tema</h3><p>El tema es el tipo de solicitud.</p><div id="g-sla-tema"></div></div>
+    <div class="panel"><h3>Horas consumidas por tema</h3><p id="horas-total"></p><div id="g-horas-tema" class="horas"></div></div>
+  </div>
+  <h2 class="seccion">Listado de SLA</h2>
+  <p class="descripcion">Primero las críticas y luego las vencidas. Haz clic en una fila para ver el detalle.</p>
+  <div class="filtros">
+    <label>Buscar<input id="sla-buscar" type="search" placeholder="Código o título…"></label>
+    <label>Situación<select id="sla-situacion"><option value="">Todas</option><option value="vencido">Vencido</option><option value="plazo">En plazo</option></select></label>
+    <label>Tema<select id="sla-tema"></select></label>
+    <button id="sla-limpiar">Limpiar filtros</button>
+  </div>
+  <p id="sla-estado" class="cuenta" role="status"></p>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Código</th><th>Título</th><th>Tema</th><th>Estado</th><th>Prioridad</th><th>Plazo</th><th>Vence</th><th>Situación</th></tr></thead>
+      <tbody id="sla-filas"></tbody>
+    </table>
+  </div>
+  <div class="paginas">
+    <label>Filas por página <select id="sla-por-pagina"><option>5</option><option selected>10</option><option>25</option><option>50</option></select></label>
+    <button id="sla-anterior">Anterior</button>
+    <span id="sla-pagina"></span>
+    <button id="sla-siguiente">Siguiente</button>
+  </div>
+</div>
+<div id="panel-general" role="tabpanel" aria-labelledby="tab-general">
+  <h2 class="seccion">Lo más destacado</h2>
+  <p class="descripcion">Considera todas las solicitudes, sin filtros.</p>
+  <div class="resumen" id="destacados"></div>
+  <h2 class="seccion">Solicitudes críticas</h2>
+  <p class="descripcion" id="criticas-cuenta"></p>
+  <div class="tabla panel-criticas">
+    <table>
+      <thead><tr><th>Código</th><th>Título</th><th>Organización</th><th>Estado</th><th>Asignado</th><th>Creado</th></tr></thead>
+      <tbody id="criticas-filas"></tbody>
+    </table>
+  </div>
+  <h2 class="seccion">Ingreso de solicitudes</h2>
+  <p class="descripcion">Cuándo se registraron.</p>
+  <div class="panel"><h3>Solicitudes ingresadas por día</h3><p>Una barra por cada día en que entraron solicitudes; la más oscura es el día con más ingresos.</p><div id="g-dias" class="linea"></div></div>
+  <h2 class="seccion">Terminadas y pendientes</h2>
+  <p class="descripcion">Pendiente es toda solicitud que aún no está terminada.</p>
+  <div class="rejilla">
+    <div class="panel"><h3>Avance total</h3><p>Cuánto está terminado y cuánto falta.</p><div id="g-avance"></div></div>
+    <div class="panel"><h3>Avance por organización</h3><p>Terminadas y pendientes de cada organización.</p><div id="g-avance-organizacion"></div></div>
+  </div>
+  <h2 class="seccion">Distribución</h2>
+  <p class="descripcion">Cada gráfico suma el total de solicitudes.</p>
+  <div class="rejilla">
+    <div class="panel"><h3>Por estado</h3><p>Avance del trabajo.</p><div id="g-gen-estado"></div></div>
+    <div class="panel"><h3>Por severidad</h3><p>La severidad es la prioridad de la solicitud.</p><div id="g-gen-prioridad"></div></div>
+    <div class="panel"><h3>Organizaciones con más solicitudes</h3><p>De mayor a menor.</p><div id="g-gen-organizacion"></div></div>
+    <div class="panel"><h3>Solicitudes por tema</h3><p>Tipo de solicitud.</p><div id="g-gen-tema"></div></div>
+    <div class="panel"><h3>Organización por severidad</h3><p>Qué tan urgentes son las solicitudes de cada organización.</p><div id="g-gen-severidad"></div></div>
+    <div class="panel"><h3>Solicitudes por asignado</h3><p>Cuántas tiene a cargo cada persona y en qué estado están.</p><div id="g-gen-asignado"></div></div>
+  </div>
+</div>
+</section>
+<section id="vista-configuracion" hidden>
+  <div class="panel alertas-config">
+    <h2>Alertas flotantes</h2>
+    <p>Marca qué quieres que te avise. La alerta se crea al instante, a la derecha de la pantalla.</p>
+    <p>Abre una organización y marca sus tipos de aviso. La casilla de la organización activa o apaga todas sus alertas.</p>
+    <div id="arbol-alertas" class="arbol"></div>
+    <p id="aviso-reglas" role="status"></p>
+    <p>Se avisa de las solicitudes que cumplen un tipo marcado dentro de una organización activada. Tu elección queda guardada en este navegador.</p>
+  </div>
+  <div class="rejilla">
+    <div class="panel"><h2>Conexión con la API</h2><table id="config-conexion"></table></div>
+    <div class="panel"><h2>Endpoints</h2><table id="config-endpoints"></table></div>
+  </div>
+  <p id="config-nota">La dirección y la clave se cambian en el archivo .env; los endpoints, en endpoints.js. Después, reinicia la aplicación.</p>
+</section>
+<section id="vista-informe" hidden>
+  <div class="pestanas" role="tablist" aria-label="Secciones del informe">
+    <button role="tab" id="tab-datos" aria-controls="panel-datos" aria-selected="true">Datos</button>
+    <button role="tab" id="tab-generar" aria-controls="panel-generar" aria-selected="false">Generar informe</button>
+  </div>
+  <div id="panel-datos" role="tabpanel" aria-labelledby="tab-datos">
+    <div class="barra"><p id="informe-resumen"></p><button id="imprimir">Imprimir o guardar PDF</button></div>
+    <div class="rejilla" id="informe-tablas"></div>
+  </div>
+  <div id="panel-generar" role="tabpanel" aria-labelledby="tab-generar" hidden>
+    <div class="selector-org generador">
+      <label for="informe-org">Organización</label><select id="informe-org"><option value="">Todas</option></select>
+      <span id="etiqueta-tipos">Tipo de informe</span>
+      <details id="informe-tipos"><summary aria-describedby="etiqueta-tipos"></summary><div class="opciones"></div></details>
+      <button id="descargar-pdf">Descargar PDF</button>
+    </div>
+    <p class="descripcion">Vista previa en hoja vertical, con dos gráficos por fila. Al pulsar Descargar PDF elige «Guardar como PDF» como destino.</p>
+    <div id="informe-documento" class="informe-doc"></div>
+  </div>
+</section>
+</main>
+</div>
+<div id="alertas" aria-live="polite"></div>
+<dialog id="detalle" aria-labelledby="detalle-titulo">
+  <h2 id="detalle-titulo"></h2>
+  <dl id="detalle-datos"></dl>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+<script>
+const ESTADOS = { new: 'Nueva', open: 'Abierta', in_progress: 'En curso', closed: 'Terminada' };
+const PLURALES = { new: 'Nuevas', open: 'Abiertas', in_progress: 'En curso', closed: 'Terminadas' };
+// Colores validados para gráficos (azul, naranja, verde agua).
+const COLOR_ESTADO = { new: '#8b5cf6', open: '#0072b2', in_progress: '#e69f00', closed: '#009e73' };
+const COLOR_SLA = { vencido: '#d55e00', plazo: '#0072b2' };
+const COLOR_PRIORIDAD = { critical: '#a50f15', high: '#d55e00', medium: '#e69f00', low: '#0072b2' };
+const PRIORIDADES = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
+const ORDEN_ESTADO = { new: 0, open: 1, in_progress: 2, closed: 3 };
+const ORDEN_PRIORIDAD = { critical: 0, high: 1, medium: 2, low: 3 };
+
+const nombre = p => typeof p === 'string' ? p : (p?.name || p?.fullName || p?.email || '—');
+const fecha = f => f ? new Date(f).toLocaleDateString('es-CL') : '—';
+
+const texto = v => v || '—';
+// Cada columna: título, valor que se muestra y valor por el que se ordena.
+const COLUMNAS = [
+  { titulo: 'Código', ver: t => t.code },
+  { titulo: 'Título', ver: t => t.title },
+  { titulo: 'Tipo', ver: t => t.type },
+  { titulo: 'Organización', ver: t => t.organization },
+  { titulo: 'Proyecto', ver: t => t.project },
+  { titulo: 'Estado', color: 'status', ver: t => ESTADOS[t.status] || t.status, clave: t => ORDEN_ESTADO[t.status] ?? 9 },
+  { titulo: 'Prioridad', color: 'priority', ver: t => PRIORIDADES[t.priority] || t.priority, clave: t => ORDEN_PRIORIDAD[t.priority] ?? 9 },
+  { titulo: 'Asignado', ver: t => nombre(t.assignee) },
+  { titulo: 'Creado', ver: t => fecha(t.createdAt), clave: t => Date.parse(t.createdAt) || 0 },
+];
+
+let tickets = [];
+let visibles = []; // lo filtrado (todas las páginas): es lo que se exporta
+let pagina = 1;
+let paginaSla = 1;
+let slaVisibles = [];
+let orden = null; // null = orden inicial; si no, { columna, sentido: 1 | -1 }
+
+const buscar = document.getElementById('buscar');
+const selects = [...document.querySelectorAll('[data-filtro]')];
+const estado = document.getElementById('estado');
+
+// Ignora mayúsculas y tildes al buscar.
+const normalizar = v => String(v ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const comparar = (a, b) => typeof a === 'number' ? a - b
+  : String(a ?? '').localeCompare(String(b ?? ''), 'es', { numeric: true, sensitivity: 'base' });
+
+// Orden inicial: estado, luego prioridad, luego los más recientes.
+const esCritica = t => t.priority === 'critical';
+const ordenInicial = (a, b) =>
+  esCritica(b) - esCritica(a) ||
+  (ORDEN_ESTADO[a.status] ?? 9) - (ORDEN_ESTADO[b.status] ?? 9) ||
+  (ORDEN_PRIORIDAD[a.priority] ?? 9) - (ORDEN_PRIORIDAD[b.priority] ?? 9) ||
+  new Date(b.createdAt) - new Date(a.createdAt);
+
+function llenarFiltros() {
+  for (const select of selects) {
+    const campo = select.dataset.filtro;
+    const etiquetas = campo === 'status' ? ESTADOS : campo === 'priority' ? PRIORIDADES : {};
+    const elegido = select.value;
+    const valores = [...new Set(tickets.map(t => t[campo]).filter(Boolean))];
+    if (elegido && !valores.includes(elegido)) valores.push(elegido);
+    valores.sort((a, b) => comparar(etiquetas[a] || a, etiquetas[b] || b));
+    select.replaceChildren(new Option(campo === 'organization' ? 'Todas' : 'Todos', ''), ...valores.map(v => new Option(etiquetas[v] || v, v)));
+    select.value = elegido;
+  }
+}
+
+function mostrar() {
+  const palabras = normalizar(buscar.value).split(/\s+/).filter(Boolean);
+  visibles = tickets.filter(t => {
+    if (selects.some(s => s.value && t[s.dataset.filtro] !== s.value)) return false;
+    const contenido = normalizar([...COLUMNAS.map(c => c.ver(t)), t.description].join(' '));
+    return palabras.every(p => contenido.includes(p));
+  });
+  if (orden) {
+    const c = COLUMNAS[orden.columna];
+    const clave = c.clave || c.ver;
+    visibles.sort((a, b) => esCritica(b) - esCritica(a) || orden.sentido * comparar(clave(a), clave(b)) || ordenInicial(a, b));
+  } else {
+    visibles.sort(ordenInicial);
+  }
+  const porPagina = Number(document.getElementById('por-pagina').value);
+  const paginas = Math.max(1, Math.ceil(visibles.length / porPagina));
+  pagina = Math.min(Math.max(pagina, 1), paginas);
+  document.getElementById('pagina').textContent = `Página ${pagina} de ${paginas}`;
+  document.getElementById('anterior').disabled = pagina === 1;
+  document.getElementById('siguiente').disabled = pagina === paginas;
+  document.getElementById('filas').replaceChildren(...visibles.slice((pagina - 1) * porPagina, pagina * porPagina).map(t => {
+    const tr = document.createElement('tr');
+    COLUMNAS.forEach((c, i) => {
+      const td = document.createElement('td');
+      if (i === 0) {
+        const boton = document.createElement('button');
+        boton.className = 'enlace';
+        boton.textContent = texto(c.ver(t));
+        td.append(boton);
+      } else if (c.color) {
+        const etiqueta = document.createElement('span');
+        etiqueta.className = `etiqueta ${c.color}-${t[c.color]}`;
+        etiqueta.textContent = texto(c.ver(t));
+        td.append(etiqueta);
+      } else td.textContent = texto(c.ver(t));
+      tr.append(td);
+    });
+    tr.onclick = () => abrirDetalle(t);
+    if (esCritica(t)) tr.className = 'critica';
+    return tr;
+  }));
+  estado.textContent = `${visibles.length} de ${tickets.length} solicitudes`;
+  mostrarResumen();
+  [...document.getElementById('cabecera').children].forEach((th, i) => {
+    const activa = orden?.columna === i;
+    th.firstChild.textContent = COLUMNAS[i].titulo + (activa ? (orden.sentido === 1 ? ' ▲' : ' ▼') : '');
+    th.setAttribute('aria-sort', activa ? (orden.sentido === 1 ? 'ascending' : 'descending') : 'none');
+  });
+}
+
+document.getElementById('cabecera').replaceChildren(...COLUMNAS.map((c, i) => {
+  const th = document.createElement('th');
+  th.append(document.createElement('button'));
+  th.firstChild.textContent = c.titulo;
+  th.onclick = () => {
+    orden = { columna: i, sentido: orden?.columna === i ? -orden.sentido : 1 };
+    pagina = 1;
+    mostrar();
+  };
+  return th;
+}));
+
+function tarjeta([nombreDato, cantidad, color]) {
+  const div = document.createElement('div');
+  div.className = 'tarjeta';
+  div.style.setProperty('--acento', color);
+  const numero = document.createElement('strong');
+  numero.textContent = cantidad;
+  div.append(numero, nombreDato);
+  return div;
+}
+
+function mostrarResumen() {
+  const contar = valor => visibles.filter(t => t.status === valor).length;
+  document.getElementById('resumen').replaceChildren(...[
+    ['Total de solicitudes', visibles.length, '#0f172a'],
+    // Una tarjeta por cada estado, para que siempre sumen el total.
+    ...Object.keys(ESTADOS).map(v => [PLURALES[v] || ESTADOS[v], contar(v), COLOR_ESTADO[v]]),
+  ].map(tarjeta));
+  document.getElementById('exportar').disabled = !tickets.length;
+  mostrarGrafico();
+}
+
+function elemento(tipo, clase, contenido = '') {
+  const e = document.createElement(tipo);
+  e.className = clase;
+  e.textContent = contenido;
+  return e;
+}
+
+// Barras horizontales. series: [[nombre, color, condición]]; grupos: [[etiqueta, lista]].
+function grafico(id, grupos, series) {
+  const leyenda = elemento('div', 'leyenda');
+  if (series.length > 1) {
+    leyenda.append(...series.map(([n, color]) => {
+      const item = elemento('span', '');
+      const punto = elemento('i', '');
+      punto.style.background = color;
+      item.append(punto, n);
+      return item;
+    }));
+  }
+  const maximo = Math.max(1, ...grupos.map(g => g[1].length));
+  const barras = grupos.map(([etiqueta, lista]) => {
+    const fila = elemento('div', 'barra-fila');
+    const pista = elemento('div', 'pista');
+    const fondo = elemento('div', 'pista-fondo');
+    fondo.append(pista);
+    pista.style.width = `${lista.length / maximo * 100}%`;
+    for (const [n, color, cumple] of series) {
+      const cantidad = lista.filter(cumple).length;
+      if (!cantidad) continue;
+      const tramo = elemento('span', color === '#e69f00' ? 'tramo claro' : 'tramo', cantidad);
+      tramo.style.flex = `${cantidad} 1 0`;
+      tramo.style.background = color;
+      tramo.title = `${etiqueta} · ${n}: ${cantidad}`;
+      tramo.dataset.valor = cantidad;
+      pista.append(tramo);
+    }
+    fila.append(elemento('span', '', etiqueta), fondo, elemento('b', '', lista.length));
+    return fila;
+  });
+  document.getElementById(id).replaceChildren(leyenda, ...(barras.length ? barras : [elemento('p', 'descripcion', 'Sin datos.')]));
+}
+
+function svg(tipo, atributos = {}, contenido) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tipo);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  if (contenido !== undefined) e.textContent = contenido;
+  return e;
+}
+
+// Porcentajes enteros que siempre suman 100 (método de restos mayores).
+function porcentajes(valores) {
+  const total = valores.reduce((a, b) => a + b, 0);
+  if (!total) return valores.map(() => 0);
+  const exactos = valores.map(v => v * 100 / total);
+  const enteros = exactos.map(Math.floor);
+  const faltan = 100 - enteros.reduce((a, b) => a + b, 0);
+  exactos.map((v, i) => [v - enteros[i], i]).sort((a, b) => b[0] - a[0]).slice(0, faltan).forEach(([, i]) => enteros[i]++);
+  return enteros;
+}
+
+// Gráfico de dona. partes: [[nombre, color, cantidad]].
+function dona(id, partes) {
+  const total = partes.reduce((a, p) => a + p[2], 0);
+  const pct = porcentajes(partes.map(p => p[2]));
+  const dibujo = svg('svg', { viewBox: '0 0 42 42', role: 'img', 'aria-label': partes.map(p => `${p[0]}: ${p[2]}`).join(', ') });
+  dibujo.append(svg('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: '#eef2f7', 'stroke-width': 6 }));
+  let inicio = 0;
+  const conDatos = partes.filter(p => p[2]).length;
+  for (const [nombreParte, color, cantidad] of partes) {
+    if (!cantidad) continue;
+    const largo = cantidad * 100 / total;
+    const trazo = Math.max(largo - (conDatos > 1 ? .7 : 0), .5);
+    const arco = svg('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: color, 'stroke-width': 6,
+      'stroke-dasharray': `${trazo} ${100 - trazo}`, 'stroke-dashoffset': (125 - inicio) % 100, 'data-valor': cantidad });
+    arco.append(svg('title', {}, `${nombreParte}: ${cantidad}`));
+    dibujo.append(arco);
+    inicio += largo;
+  }
+  dibujo.append(svg('text', { x: 21, y: 22, 'text-anchor': 'middle', class: 'centro' }, total),
+    svg('text', { x: 21, y: 27, 'text-anchor': 'middle', class: 'sub' }, total === 1 ? 'solicitud' : 'solicitudes'));
+  const lista = elemento('ul', '');
+  lista.append(...partes.map(([nombreParte, color, cantidad], i) => {
+    const li = elemento('li', '');
+    const punto = elemento('i', '');
+    punto.style.background = color;
+    li.append(punto, elemento('span', '', nombreParte), elemento('b', '', cantidad), elemento('span', '', `${pct[i]}%`));
+    return li;
+  }));
+  const caja = elemento('div', 'dona');
+  caja.append(dibujo, lista);
+  document.getElementById(id).replaceChildren(caja);
+}
+
+// Solicitudes por día de ingreso (hora local), incluidos los días sin ingresos.
+function porDia(lista) {
+  const clave = d => d.toLocaleDateString('sv-SE');
+  const cuenta = new Map();
+  for (const t of lista) if (t.createdAt) cuenta.set(clave(new Date(t.createdAt)), (cuenta.get(clave(new Date(t.createdAt))) || 0) + 1);
+  const claves = [...cuenta.keys()].sort();
+  if (!claves.length) return [];
+  const dias = [];
+  for (let d = new Date(`${claves[0]}T12:00`); clave(d) <= claves.at(-1); d.setDate(d.getDate() + 1)) {
+    dias.push({ fecha: d.toLocaleDateString('es-CL'), cantidad: cuenta.get(clave(d)) || 0 });
+  }
+  return dias;
+}
+
+// Barras verticales, una por cada día con ingresos.
+function barrasPorDia(id, dias) {
+  const caja = document.getElementById(id);
+  const conDatos = dias.filter(d => d.cantidad);
+  if (!conDatos.length) return caja.replaceChildren(elemento('p', 'descripcion', 'Sin datos.'));
+  const ancho = 1000, alto = 260, izq = 34, der = 10, arriba = 26, abajo = 32;
+  const maximo = Math.max(...conDatos.map(d => d.cantidad));
+  const espacio = (ancho - izq - der) / conDatos.length;
+  const grosor = Math.min(56, espacio * .65);
+  const y = v => alto - abajo - v * (alto - arriba - abajo) / maximo;
+  const dibujo = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, role: 'img',
+    'aria-label': conDatos.map(d => `${d.fecha}: ${d.cantidad}`).join(', ') });
+  const paso = Math.max(1, Math.ceil(maximo / 4));
+  for (let v = 0; v <= maximo; v += paso) {
+    dibujo.append(svg('line', { x1: izq, x2: ancho - der, y1: y(v), y2: y(v), stroke: '#e2e8f0' }),
+      svg('text', { x: izq - 8, y: y(v) + 4, 'text-anchor': 'end' }, v));
+  }
+  const cada = Math.max(1, Math.ceil(conDatos.length / 12));
+  conDatos.forEach((d, i) => {
+    const centro = izq + espacio * (i + .5), x = centro - grosor / 2, tope = y(d.cantidad);
+    const r = Math.min(6, grosor / 2, y(0) - tope);
+    const barra = svg('path', { class: 'columna', 'data-valor': d.cantidad, fill: d.cantidad === maximo ? '#005583' : '#0072b2',
+      d: `M${x},${y(0)}V${tope + r}Q${x},${tope} ${x + r},${tope}H${x + grosor - r}Q${x + grosor},${tope} ${x + grosor},${tope + r}V${y(0)}Z` });
+    barra.append(svg('title', {}, `${d.fecha}: ${d.cantidad}`));
+    dibujo.append(barra, svg('text', { x: centro, y: tope - 7, 'text-anchor': 'middle', class: 'valor' }, d.cantidad));
+    if (i % cada === 0) dibujo.append(svg('text', { x: centro, y: alto - 10, 'text-anchor': 'middle' }, d.fecha.slice(0, 5)));
+  });
+  caja.replaceChildren(dibujo);
+}
+
+const COLORES_TEMA = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+function partesTema(lista) {
+  const temas = [...new Set(tickets.map(t => t.type || '—'))].sort(comparar);
+  const propios = temas.length > COLORES_TEMA.length + 1 ? temas.slice(0, COLORES_TEMA.length) : temas;
+  const partes = propios.map((n, i) => [n, COLORES_TEMA[i] || '#ec4647', lista.filter(t => (t.type || '—') === n).length]);
+  if (propios.length < temas.length) partes.push(['Otros temas', '#64748b', lista.filter(t => !propios.includes(t.type || '—')).length]);
+  return partes;
+}
+
+const partesEstado = lista => Object.entries(ESTADOS).map(([v, n]) => [n, COLOR_ESTADO[v], lista.filter(t => t.status === v).length]);
+const partesPrioridad = lista => Object.entries(PRIORIDADES).map(([v, n]) => [n, COLOR_PRIORIDAD[v], lista.filter(t => t.priority === v).length]);
+
+// Los primeros de un ranking, con todos los empatados.
+function mayores(pares) {
+  const maximo = Math.max(0, ...pares.map(p => p[1]));
+  return { maximo, nombres: maximo ? pares.filter(p => p[1] === maximo).map(p => p[0]) : [] };
+}
+
+function mostrarGeneral() {
+  const organizaciones = agrupar(tickets, t => t.organization);
+  const dias = porDia(tickets);
+  const org = mayores(organizaciones.map(([n, l]) => [n, l.length]));
+  const dia = mayores(dias.map(d => [d.fecha, d.cantidad]));
+  const altas = tickets.filter(t => t.priority === 'high' || t.priority === 'critical').length;
+  const terminadas = tickets.filter(t => t.status === 'closed').length;
+  const cuantas = n => `${n} ${n === 1 ? 'solicitud' : 'solicitudes'}`;
+  document.getElementById('destacados').replaceChildren(...[
+    ['Organización con más solicitudes', org.nombres.join(' y ') || '—', cuantas(org.maximo)],
+    ['Día con más ingresos', dia.nombres.join(' y ') || '—', cuantas(dia.maximo) + (dia.nombres.length > 1 ? ' cada día' : '')],
+    ['Severidad alta o crítica', altas, `de ${cuantas(tickets.length)}`],
+    ['Avance', `${porcentajes([terminadas, tickets.length - terminadas])[0]}%`, `${terminadas} de ${tickets.length} terminadas`],
+  ].map(([titulo, valor, detalle]) => {
+    const div = elemento('div', 'destacado', titulo);
+    div.append(elemento('strong', '', valor), elemento('small', '', detalle));
+    return div;
+  }));
+  const criticas = tickets.filter(esCritica).sort(ordenInicial);
+  const sinTerminar = criticas.filter(t => t.status !== 'closed').length;
+  document.getElementById('criticas-cuenta').textContent = criticas.length
+    ? `${criticas.length} en total, ${sinTerminar} sin terminar.` : 'No hay solicitudes críticas.';
+  document.getElementById('criticas-filas').replaceChildren(...criticas.map(t => {
+    const tr = filaDe([t.code, t.title, t.organization || '—', '', nombre(t.assignee), fecha(t.createdAt)]);
+    tr.children[3].append(elemento('span', `etiqueta status-${t.status}`, ESTADOS[t.status] || t.status));
+    tr.onclick = () => abrirDetalle(t);
+    return tr;
+  }));
+  barrasPorDia('g-dias', dias);
+  const terminada = t => t.status === 'closed';
+  dona('g-avance', [['Terminadas', '#009e73', tickets.filter(terminada).length],
+    ['Pendientes', '#e69f00', tickets.filter(t => !terminada(t)).length]]);
+  grafico('g-avance-organizacion', agrupar(tickets, t => t.organization),
+    [['Terminadas', '#009e73', terminada], ['Pendientes', '#e69f00', t => !terminada(t)]]);
+  grafico('g-gen-asignado', agrupar(tickets, t => t.assignee ? nombre(t.assignee) : 'Sin asignar'), SERIES_ESTADO());
+  dona('g-gen-estado', partesEstado(tickets));
+  dona('g-gen-prioridad', partesPrioridad(tickets));
+  grafico('g-gen-organizacion', organizaciones, [['Solicitudes', '#0072b2', () => true]]);
+  dona('g-gen-tema', partesTema(tickets));
+  grafico('g-gen-severidad', organizaciones, Object.entries(PRIORIDADES).map(([v, n]) => [n, COLOR_PRIORIDAD[v], t => t.priority === v]));
+}
+
+const agrupar = (lista, valor) => [...new Set(lista.map(valor))]
+  .map(v => [v || '—', lista.filter(t => valor(t) === v)])
+  .sort((a, b) => b[1].length - a[1].length || comparar(a[0], b[0]));
+
+const SERIES_ESTADO = () => Object.entries(ESTADOS).map(([v, n]) => [n, COLOR_ESTADO[v], t => t.status === v]);
+
+function mostrarGrafico() {
+  grafico('g-prioridad', Object.entries(PRIORIDADES).map(([v, n]) => [n, visibles.filter(t => t.priority === v)]), SERIES_ESTADO());
+  dona('g-estado', partesEstado(visibles));
+  grafico('g-organizacion', agrupar(visibles, t => t.organization), SERIES_ESTADO());
+  dona('g-tema', partesTema(visibles));
+}
+
+// Suma las horas registradas (loggedHours) de cada tema.
+function graficoHoras(lista, id = 'g-horas-tema', idTotal = 'horas-total', limite = Infinity) {
+  const horas = l => l.reduce((a, t) => a + (Number(t.loggedHours) || 0), 0);
+  const texto_ = h => `${h.toLocaleString('es-CL', { maximumFractionDigits: 2 })} h`;
+  const grupos = agrupar(lista, t => t.type).map(([tema, l]) => [tema, horas(l)]).sort((a, b) => b[1] - a[1]);
+  if (grupos.length > limite) {
+    const resto = grupos.splice(limite - 1);
+    grupos.push([`Otros (${resto.length})`, resto.reduce((a, g) => a + g[1], 0)]);
+  }
+  const maximo = Math.max(...grupos.map(g => g[1]), 0) || 1;
+  document.getElementById(idTotal).textContent = `Total registrado: ${texto_(horas(lista))}.`;
+  document.getElementById(id).replaceChildren(...(grupos.length ? grupos.map(([tema, h]) => {
+    const fila = elemento('div', 'barra-fila');
+    const fondo = elemento('div', 'pista-fondo');
+    const pista = elemento('div', 'pista');
+    pista.style.width = `${h / maximo * 100}%`;
+    if (h) {
+      const tramo = elemento('span', 'tramo');
+      tramo.style.flex = '1';
+      tramo.style.background = '#0072b2';
+      tramo.title = `${tema}: ${texto_(h)}`;
+      tramo.dataset.horas = h;
+      pista.append(tramo);
+    }
+    fondo.append(pista);
+    fila.append(elemento('span', '', tema), fondo, elemento('b', '', texto_(h)));
+    return fila;
+  }) : [elemento('p', 'descripcion', 'Sin datos.')]));
+}
+
+// Pestaña SLA: primero las vencidas, luego por fecha de vencimiento.
+function mostrarSla() {
+  const tema = document.getElementById('sla-tema');
+  const elegido = tema.value;
+  const temas = [...new Set(tickets.map(t => t.type).filter(Boolean))].sort(comparar);
+  tema.replaceChildren(new Option('Todos', ''), ...temas.map(v => new Option(v, v)));
+  tema.value = temas.includes(elegido) ? elegido : '';
+
+  const orgElegida = document.getElementById('org-solicitudes');
+  const orgSla = document.getElementById('sla-organizacion');
+  orgSla.replaceChildren(...[...orgElegida.options].map(o => new Option(o.text, o.value)));
+  orgSla.value = orgElegida.value;
+
+  const situacion = document.getElementById('sla-situacion').value;
+  const palabras = normalizar(document.getElementById('sla-buscar').value).split(/\s+/).filter(Boolean);
+  const filtradas = tickets.filter(t => (!orgElegida.value || t.organization === orgElegida.value) &&
+    (!tema.value || t.type === tema.value) &&
+    (!situacion || (t.sla && (t.sla.overdue ? 'vencido' : 'plazo') === situacion)) &&
+    palabras.every(p => normalizar(`${t.code} ${t.title}`).includes(p)));
+  slaVisibles = filtradas.filter(t => t.sla)
+    .sort((a, b) => esCritica(b) - esCritica(a) || b.sla.overdue - a.sla.overdue || Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt));
+  const vencidas = slaVisibles.filter(t => t.sla.overdue).length;
+
+  document.getElementById('sla-resumen').replaceChildren(...[
+    ['Con SLA', slaVisibles.length, '#0f172a'],
+    ['⚠ Vencidas', vencidas, COLOR_SLA.vencido],
+    ['✓ En plazo', slaVisibles.length - vencidas, COLOR_SLA.plazo],
+    ['Sin SLA', filtradas.length - slaVisibles.length, '#94a3b8'],
+  ].map(tarjeta));
+
+  const series = [['Vencidas', COLOR_SLA.vencido, t => t.sla.overdue], ['En plazo', COLOR_SLA.plazo, t => !t.sla.overdue]];
+  dona('g-sla', [['Vencidas', COLOR_SLA.vencido, vencidas], ['En plazo', COLOR_SLA.plazo, slaVisibles.length - vencidas]]);
+  grafico('g-sla-prioridad', Object.entries(PRIORIDADES).map(([v, n]) => [n, slaVisibles.filter(t => t.priority === v)]), series);
+  grafico('g-sla-tema', agrupar(slaVisibles, t => t.type), series);
+  graficoHoras(filtradas);
+
+  const porPagina = Number(document.getElementById('sla-por-pagina').value);
+  const paginas = Math.max(1, Math.ceil(slaVisibles.length / porPagina));
+  paginaSla = Math.min(Math.max(paginaSla, 1), paginas);
+  document.getElementById('sla-pagina').textContent = `Página ${paginaSla} de ${paginas}`;
+  document.getElementById('sla-anterior').disabled = paginaSla === 1;
+  document.getElementById('sla-siguiente').disabled = paginaSla === paginas;
+  document.getElementById('sla-estado').textContent = `${slaVisibles.length} solicitudes con SLA`;
+
+  const etiqueta = (clase, contenido) => elemento('span', `etiqueta ${clase}`, contenido);
+  document.getElementById('sla-filas').replaceChildren(...slaVisibles.slice((paginaSla - 1) * porPagina, paginaSla * porPagina).map(t => {
+    const tr = filaDe([t.code, t.title, t.type, '', '', `${t.sla.hours} h`, fechaHora(t.sla.dueAt), '']);
+    tr.children[3].append(etiqueta(`status-${t.status}`, ESTADOS[t.status] || t.status));
+    tr.children[4].append(etiqueta(`priority-${t.priority}`, PRIORIDADES[t.priority] || t.priority));
+    tr.children[7].append(etiqueta(t.sla.overdue ? 'sla-vencido' : 'sla-plazo', t.sla.overdue ? 'Vencido' : 'En plazo'));
+    tr.onclick = () => abrirDetalle(t);
+    if (esCritica(t)) tr.className = 'critica';
+    return tr;
+  }));
+}
+
+const fechaHora = f => f ? new Date(f).toLocaleString('es-CL') : '—';
+const persona = p => [p?.name, p?.email].filter(Boolean).join(' · ') || '—';
+const sla = s => s ? `${s.hours} horas, vence el ${fechaHora(s.dueAt)} (${s.overdue ? 'vencido' : 'dentro de plazo'})` : '—';
+
+// Campos del detalle; los usa también la exportación.
+const camposDetalle = t => [
+  ['Descripción', t.description],
+  ['Solicitante', persona(t.requester)],
+  ['Asignado', persona(t.assignee)],
+  ['Prioridad pedida', PRIORIDADES[t.requesterPriority] || t.requesterPriority],
+  ['SLA', sla(t.sla)],
+  ['Horas registradas', t.loggedHours ?? '—'],
+  ['Actualizado', fechaHora(t.updatedAt)],
+  ['Resuelto', fechaHora(t.resolvedAt)],
+];
+
+function abrirDetalle(t) {
+  document.getElementById('detalle-titulo').textContent = `${t.code} · ${t.title}`;
+  const filas = [
+    ...COLUMNAS.slice(2).filter(c => c.titulo !== 'Asignado').map(c => [c.titulo, c.ver(t)]),
+    ...camposDetalle(t),
+    ...(t.customFields || []).map(c => [c.label, c.value]),
+  ];
+  document.getElementById('detalle-datos').replaceChildren(...filas.flatMap(([etiqueta, valor]) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = etiqueta;
+    dd.textContent = valor === 0 ? '0' : texto(valor);
+    return [dt, dd];
+  }));
+  document.getElementById('detalle').showModal();
+}
+
+// CSV con ";" y marca UTF-8 para que Excel en español lo abra bien.
+function armarCsv(lista) {
+  const celda = v => {
+    let x = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(x)) x = `'${x}`; // evita que Excel lo ejecute como fórmula
+    return `"${x.replace(/"/g, '""')}"`;
+  };
+  const extras = [...new Set(lista.flatMap(t => (t.customFields || []).map(c => c.label)))];
+  const columnas = COLUMNAS.filter(c => c.titulo !== 'Asignado');
+  const titulos = [...columnas.map(c => c.titulo), ...camposDetalle({}).map(c => c[0]), ...extras];
+  const filas = lista.map(t => [
+    ...columnas.map(c => c.ver(t)),
+    ...camposDetalle(t).map(c => c[1]),
+    ...extras.map(e => (t.customFields || []).find(c => c.label === e)?.value),
+  ]);
+  return '\uFEFF' + [titulos, ...filas].map(f => f.map(celda).join(';')).join('\r\n');
+}
+
+document.getElementById('exportar').onclick = () => {
+  const enlace = document.createElement('a');
+  // Exporta lo filtrado en la pestaña que se está viendo.
+  const lista = !document.getElementById('panel-sla').hidden ? slaVisibles
+    : !document.getElementById('panel-general').hidden ? tickets : visibles;
+  enlace.href = URL.createObjectURL(new Blob([armarCsv(lista)], { type: 'text/csv;charset=utf-8' }));
+  enlace.download = `tickets_${new Date().toLocaleDateString('sv-SE')}.csv`;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+};
+
+const VISTAS = { dashboard: 'Dashboard', configuracion: 'Configuración', informe: 'Informe' };
+
+function filaDe(celdas, etiqueta = 'td') {
+  const tr = document.createElement('tr');
+  tr.append(...celdas.map(v => {
+    const celda = document.createElement(etiqueta);
+    celda.textContent = v;
+    return celda;
+  }));
+  return tr;
+}
+
+const MAXIMO_FILAS = 7;
+const principales = grupos => grupos.length <= MAXIMO_FILAS ? grupos
+  : [...grupos.slice(0, MAXIMO_FILAS - 1), [`Otros (${grupos.length - MAXIMO_FILAS + 1})`, grupos.slice(MAXIMO_FILAS - 1).flatMap(g => g[1])]];
+
+// Tipos de informe: cada uno es una hoja con 4 gráficos, dos por fila, que salen de a 2 por hoja.
+const TIPOS_INFORME = {
+  solicitudes: {
+    titulo: 'Resumen de solicitudes',
+    descripcion: 'Cuántas solicitudes hay, en qué estado están, su urgencia, sus temas y quién las atiende.',
+    secciones: [
+      ['Solicitudes por estado', 'Cuántas están nuevas, abiertas, en curso o terminadas.', (id, l) => dona(id, partesEstado(l))],
+      ['Solicitudes por prioridad', 'Urgencia de las solicitudes: crítica, alta, media o baja.', (id, l) => dona(id, partesPrioridad(l))],
+      ['Solicitudes por tema', 'De qué tratan las solicitudes.', (id, l) => dona(id, partesTema(l))],
+      ['Solicitudes por asignado', 'Cuántas tiene a cargo cada persona y en qué estado.', (id, l) => grafico(id, principales(agrupar(l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')), SERIES_ESTADO())],
+    ],
+  },
+  sla: {
+    titulo: 'Cumplimiento de SLA y horas',
+    descripcion: 'Si las solicitudes están dentro de plazo y cuántas horas se han consumido en cada tema.',
+    secciones: [
+      ['Cumplimiento de SLA', 'Solicitudes vencidas y en plazo.', (id, l) => dona(id, [
+        ['Vencidas', COLOR_SLA.vencido, l.filter(t => t.sla?.overdue).length],
+        ['En plazo', COLOR_SLA.plazo, l.filter(t => t.sla && !t.sla.overdue).length]])],
+      ['SLA por prioridad', 'Vencidas y en plazo según la urgencia.', (id, l) => grafico(id,
+        Object.entries(PRIORIDADES).map(([v, n]) => [n, l.filter(t => t.sla && t.priority === v)]),
+        [['Vencidas', COLOR_SLA.vencido, t => t.sla.overdue], ['En plazo', COLOR_SLA.plazo, t => !t.sla.overdue]])],
+      ['Horas consumidas por tema', 'Horas registradas en las solicitudes de cada tema.', (id, l) => {
+        const caja = document.getElementById(id);
+        const total = elemento('p', '');
+        const barras = elemento('div', 'horas');
+        total.id = `${id}-total`;
+        barras.id = `${id}-barras`;
+        caja.replaceChildren(total, barras);
+        graficoHoras(l, barras.id, total.id, MAXIMO_FILAS - 1);
+      }],
+      ['Solicitudes vencidas', 'Las que superaron su plazo, desde la más antigua.', (id, l) => {
+        const vencidas = l.filter(t => t.sla?.overdue).sort((a, b) => Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt));
+        const tabla = elemento('table', '');
+        tabla.append(filaDe(['Código', 'Título', 'Venció'], 'th'),
+          ...vencidas.slice(0, 5).map(t => filaDe([t.code, t.title.length > 30 ? `${t.title.slice(0, 30)}…` : t.title, fecha(t.sla.dueAt)])));
+        document.getElementById(id).replaceChildren(vencidas.length ? tabla : elemento('p', '', 'No hay solicitudes vencidas.'),
+          ...(vencidas.length > 5 ? [elemento('p', '', `Y ${vencidas.length - 5} más.`)] : []));
+      }],
+    ],
+  },
+};
+
+// Arma el documento con la organización y el tipo elegidos.
+function mostrarDocumento() {
+  const select = document.getElementById('informe-org');
+  const elegida = select.value;
+  const organizaciones = [...new Set(tickets.map(t => t.organization).filter(Boolean))].sort(comparar);
+  select.replaceChildren(new Option('Todas', ''), ...organizaciones.map(o => new Option(o, o)));
+  select.value = organizaciones.includes(elegida) ? elegida : '';
+
+  const documento = document.getElementById('informe-documento');
+  const elegidos = tiposElegidos();
+  document.querySelector('#informe-tipos summary').textContent = !elegidos.length ? 'Selecciona uno o varios'
+    : elegidos.length === 1 ? TIPOS_INFORME[elegidos[0]].titulo : `${elegidos.length} tipos seleccionados`;
+  document.getElementById('descargar-pdf').disabled = !tickets.length || !elegidos.length;
+  if (!tickets.length || !elegidos.length) return documento.replaceChildren(elemento('p', 'descripcion',
+    tickets.length ? 'Marca al menos un tipo de informe.' : 'No hay datos para el informe.'));
+  const lista = tickets.filter(t => !select.value || t.organization === select.value);
+  const hojas = [];
+  const cuerpos = [];
+  // Cada tipo marcado empieza en hoja nueva, con su título.
+  for (const tipo of elegidos.map(v => TIPOS_INFORME[v])) {
+    const cabecera = elemento('header', 'informe-cabecera');
+    cabecera.append(elemento('h2', '', tipo.titulo), elemento('p', '', tipo.descripcion),
+      elemento('p', 'datos', `Organización: ${select.value || 'Todas'} · ${lista.length} ${lista.length === 1 ? 'solicitud' : 'solicitudes'} · Generado el ${new Date().toLocaleDateString('es-CL')}`));
+    const hoja = elemento('div', 'hoja');
+    const cuadricula = elemento('div', 'cuadricula');
+    hoja.append(cabecera, cuadricula);
+    hojas.push(hoja);
+    tipo.secciones.forEach(([titulo, descripcion, dibujar], i) => {
+      const seccion = elemento('section', '');
+      const cuerpo = elemento('div', '');
+      cuerpo.id = `inf-${cuerpos.length}`;
+      seccion.append(elemento('h3', '', `${i + 1}. ${titulo}`), elemento('p', 'descripcion', descripcion), cuerpo);
+      cuadricula.append(seccion);
+      cuerpos.push([cuerpo.id, dibujar]);
+    });
+  }
+  hojas.forEach((h, i) => h.append(elemento('footer', '', `Uso Interno · Hoja ${i + 1} de ${hojas.length}`)));
+  documento.replaceChildren(...hojas);
+  cuerpos.forEach(([id, dibujar]) => dibujar(id, lista));
+}
+const tiposElegidos = () => [...document.querySelectorAll('#informe-tipos input:checked')].map(c => c.value);
+
+// El informe usa todos los tickets, sin los filtros del dashboard.
+function mostrarInforme() {
+  mostrarDocumento();
+  document.getElementById('informe-resumen').textContent = tickets.length
+    ? `${tickets.length} tickets al ${new Date().toLocaleString('es-CL')}`
+    : 'No hay datos para el informe.';
+  const grupos = [
+    ['Estado', t => ESTADOS[t.status] || t.status],
+    ['Prioridad', t => PRIORIDADES[t.priority] || t.priority],
+    ['Tipo', t => t.type],
+    ['Proyecto', t => t.project],
+    ['Organización', t => t.organization],
+    ['Asignado', t => nombre(t.assignee)],
+  ];
+  document.getElementById('informe-tablas').replaceChildren(...(tickets.length ? grupos : []).map(([titulo, valor]) => {
+    const totales = new Map();
+    for (const t of tickets) {
+      const clave = valor(t) || '—';
+      totales.set(clave, (totales.get(clave) || 0) + 1);
+    }
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    const h2 = document.createElement('h2');
+    h2.textContent = `Por ${titulo.toLowerCase()}`;
+    const tabla = document.createElement('table');
+    tabla.append(filaDe([titulo, 'Tickets'], 'th'),
+      ...[...totales].sort((a, b) => b[1] - a[1] || comparar(a[0], b[0])).map(f => filaDe(f)));
+    panel.append(h2, tabla);
+    return panel;
+  }));
+}
+
+async function mostrarConfiguracion() {
+  const conexion = document.getElementById('config-conexion');
+  const lista = document.getElementById('config-endpoints');
+  try {
+    const c = await (await fetch('/api/config')).json();
+    conexion.replaceChildren(filaDe(['Dirección', c.url]), filaDe(['Clave', c.clave]));
+    lista.replaceChildren(filaDe(['Nombre', 'Dirección'], 'th'), ...c.endpoints.map(e => filaDe([e.nombre, e.url])));
+  } catch {
+    conexion.replaceChildren(filaDe(['No se pudo leer la configuración. Revisa que la aplicación esté encendida.']));
+    lista.replaceChildren();
+  }
+}
+
+function cambiarVista() {
+  const pedida = location.hash.slice(1);
+  const vista = Object.hasOwn(VISTAS, pedida) ? pedida : 'dashboard';
+  for (const id of Object.keys(VISTAS)) document.getElementById(`vista-${id}`).hidden = id !== vista;
+  document.querySelectorAll('nav a').forEach(a =>
+    a.hash === `#${vista}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.getElementById('titulo').textContent = VISTAS[vista];
+  document.getElementById('exportar').hidden = vista !== 'dashboard';
+  document.getElementById('actualizar').hidden = vista === 'configuracion';
+  if (vista === 'configuracion') mostrarConfiguracion();
+}
+
+// Abierto con doble clic (file://) no hay servidor que entregue los datos.
+async function irAlServidor() {
+  const direccion = 'http://localhost:3100';
+  estado.textContent = 'Buscando la aplicación…';
+  try {
+    await fetch(direccion, { mode: 'no-cors' });
+    location.replace(direccion);
+  } catch {
+    estado.textContent = 'Este archivo no puede traer datos por sí solo. Haz doble clic en iniciar.bat (en la misma carpeta) y deja abierta la ventana negra.';
+  }
+}
+
+// Si la API trae un estado o prioridad que no conocemos, se agrega para que no quede fuera de ningún total.
+function registrar(lista) {
+  for (const t of lista) {
+    if (t.status && !ESTADOS[t.status]) { ESTADOS[t.status] = t.status; COLOR_ESTADO[t.status] = '#64748b'; }
+    if (t.priority && !PRIORIDADES[t.priority]) { PRIORIDADES[t.priority] = t.priority; COLOR_PRIORIDAD[t.priority] = '#64748b'; }
+  }
+}
+
+// Alertas cerradas: solo hasta que se vuelva a ingresar o actualizar la página.
+const cerradas = new Set();
+// Reglas por organización (quedan guardadas en este navegador).
+// Una organización recién detectada empieza activada y avisando de sus críticas.
+const POR_DEFECTO = { activa: true, nuevas: false, criticas: true };
+const reglas = { orgs: JSON.parse(localStorage.getItem('reglasAlertas') || '{}').orgs || {} };
+const reglaDe = org => Object.hasOwn(reglas.orgs, org) ? reglas.orgs[org] : POR_DEFECTO;
+
+const TIPOS_AVISO = [['nuevas', 'Nueva solicitud'], ['criticas', 'Criticidad: solo las críticas']];
+const cumple = {
+  nuevas: t => t.status === 'new',
+  criticas: t => t.priority === 'critical' && t.status !== 'closed',
+};
+// Tipos de aviso que cumple una solicitud según la regla de su organización.
+const motivosDe = t => {
+  const r = reglaDe(t.organization);
+  return r.activa ? [r.criticas && cumple.criticas(t) && 'Crítica', r.nuevas && cumple.nuevas(t) && 'Nueva solicitud'].filter(Boolean) : [];
+};
+
+// Una alerta exige su organización activada Y un tipo de aviso marcado dentro de ella.
+// Cada tipo es una alerta aparte: una solicitud nueva y crítica genera una en cada grupo.
+const GRUPOS_ALERTA = [['Crítica', 'critica', 'Críticas'], ['Nueva solicitud', 'nueva', 'Nuevas solicitudes']];
+function alertasActivas() {
+  return [...tickets]
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .flatMap(t => motivosDe(t).map(motivo => ({ t, motivo, clave: `${t.id}:${motivo}` })));
+}
+
+function guardarCerradas() {
+  mostrarAlertas();
+}
+
+// Un grupo por tipo; en cada uno, hasta 3 alertas una bajo otra y las siguientes encima.
+function mostrarAlertas() {
+  const activas = alertasActivas();
+  const boton = document.getElementById('ver-alertas');
+  boton.hidden = !activas.length;
+  boton.textContent = `⚑ Alertas (${activas.length})`;
+  const abiertas = activas.filter(a => !cerradas.has(a.clave));
+  const crearGlobo = ({ t, motivo, clave }, tipo, i) => {
+    const globo = elemento('div', `globo ${tipo}`);
+    globo.setAttribute('role', 'alert');
+    globo.style.setProperty('--corrimiento', `${Math.min(Math.floor(i / 3), 3) * 7}px`);
+    const cabeza = elemento('div', 'cabeza');
+    const cerrar = elemento('button', 'cerrar', '×');
+    cerrar.setAttribute('aria-label', `Cerrar alerta ${motivo} de ${t.code}`);
+    cerrar.onclick = () => { cerradas.add(clave); guardarCerradas(); };
+    cabeza.append(elemento('span', '', `⚑ ${motivo} · ${t.code}`), cerrar);
+    const pie = elemento('div', 'pie');
+    const ver = elemento('button', '', 'Ver detalle');
+    ver.onclick = () => abrirDetalle(t);
+    pie.append(elemento('span', '', `${t.organization || '—'} · ${fecha(t.createdAt)}`), ver);
+    globo.append(cabeza, elemento('div', 'titulo', t.title), pie);
+    return globo;
+  };
+  const grupos = GRUPOS_ALERTA.map(([motivo, tipo, titulo]) => {
+    const lista = abiertas.filter(a => a.motivo === motivo);
+    if (!lista.length) return null;
+    const grupo = elemento('section', `grupo-alertas ${tipo}`);
+    const ranuras = [0, 1, 2].slice(0, lista.length).map(() => elemento('div', 'ranura'));
+    lista.forEach((a, i) => ranuras[i % 3].append(crearGlobo(a, tipo, i)));
+    grupo.append(elemento('h2', '', `${titulo} (${lista.length})`), ...ranuras);
+    return grupo;
+  }).filter(Boolean);
+  const todas = elemento('button', '', `Cerrar todas (${abiertas.length})`);
+  todas.id = 'cerrar-todas';
+  todas.onclick = () => { abiertas.forEach(a => cerradas.add(a.clave)); guardarCerradas(); };
+  document.getElementById('alertas').replaceChildren(...(abiertas.length > 1 ? [todas] : []), ...grupos);
+}
+
+// Al cambiar una regla se vuelve a avisar de todo lo que corresponda.
+function cambiarRegla() {
+  localStorage.setItem('reglasAlertas', JSON.stringify(reglas));
+  cerradas.clear();
+  mostrarAlertas();
+  mostrarReglas();
+}
+
+const abiertas = new Set(); // ramas expandidas del árbol
+
+// Una rama del árbol: casilla de la organización y, al expandir, sus tipos de aviso.
+function rama(clave, titulo, regla, solicitudes, cambiar) {
+  const cuantas = n => `${n} ${n === 1 ? 'alerta' : 'alertas'}`;
+  const casilla = (marcada, alCambiar) => {
+    const c = elemento('input', '');
+    c.type = 'checkbox';
+    c.checked = marcada;
+    c.onchange = () => alCambiar(c.checked);
+    return c;
+  };
+  const caja = elemento('div', 'rama');
+  caja.dataset.org = clave;
+  const cabeza = elemento('div', 'rama-cabeza');
+  const expandir = elemento('button', 'expandir', abiertas.has(clave) ? '▾' : '▸');
+  expandir.setAttribute('aria-expanded', abiertas.has(clave));
+  expandir.setAttribute('aria-label', `Expandir o contraer ${titulo}`);
+  const activa = casilla(regla.activa, v => cambiar({ ...regla, activa: v }));
+  activa.className = 'activa';
+  activa.setAttribute('aria-label', `Activar alertas de ${titulo}`);
+  const nombreOrg = elemento('b', '', titulo);
+  const alternar = () => { abiertas.has(clave) ? abiertas.delete(clave) : abiertas.add(clave); mostrarReglas(); };
+  expandir.onclick = nombreOrg.onclick = alternar;
+  const marcados = TIPOS_AVISO.filter(([v]) => regla[v]).length;
+  const total = solicitudes.reduce((n, t) => n + motivosDe(t).length, 0);
+  cabeza.append(expandir, activa, nombreOrg,
+    elemento('small', '', !regla.activa ? 'apagada' : `${marcados} de 2 tipos · ${cuantas(total)}`));
+  const hijos = elemento('div', 'rama-hijos');
+  hijos.hidden = !abiertas.has(clave);
+  hijos.append(...TIPOS_AVISO.map(([v, texto_]) => {
+    const label = elemento('label', '');
+    const c = casilla(regla[v], marcada => cambiar({ ...regla, [v]: marcada, activa: marcada || regla.activa }));
+    c.dataset.tipo = v;
+    c.disabled = !regla.activa;
+    label.append(c, elemento('span', '', texto_),
+      elemento('small', '', cuantas(regla.activa ? solicitudes.filter(cumple[v]).length : 0)));
+    return label;
+  }));
+  caja.append(cabeza, hijos);
+  return caja;
+}
+
+// El árbol y las cantidades salen de los datos: una organización nueva aparece sola.
+function mostrarReglas() {
+  const organizaciones = [...new Set([...tickets.map(t => t.organization), ...Object.keys(reglas.orgs)].filter(Boolean))].sort(comparar);
+  document.getElementById('arbol-alertas').replaceChildren(
+    ...organizaciones.map(org => rama(org, org, reglaDe(org), tickets.filter(t => t.organization === org),
+      r => { reglas.orgs[org] = r; cambiarRegla(); })));
+  const sirve = r => r.activa && (r.nuevas || r.criticas);
+  document.getElementById('aviso-reglas').textContent = organizaciones.map(reglaDe).some(sirve)
+    ? '' : '⚠ No habrá alertas: activa una organización y marca al menos un tipo de aviso.';
+}
+
+let cargando = false;
+let ultimaRespuesta = '';
+
+// silencioso = actualización automática: no borra lo que se está viendo.
+async function cargar(silencioso = false) {
+  if (cargando) return;
+  cargando = true;
+  if (!silencioso) estado.textContent = 'Cargando…';
+  try {
+    const r = await fetch('/api/tickets');
+    const datos = await r.json().catch(() => ({ error: 'respuesta no válida del servidor' }));
+    if (!r.ok) throw new Error(datos.error);
+    document.getElementById('actualizado').textContent = `· actualizado a las ${new Date().toLocaleTimeString('es-CL')}`;
+    const respuesta = JSON.stringify(datos);
+    // Sin cambios no se redibuja, para que la pantalla no parpadee.
+    if (silencioso && respuesta === ultimaRespuesta) return;
+    ultimaRespuesta = respuesta;
+    tickets = datos;
+    registrar(tickets);
+    llenarFiltros();
+    mostrar();
+    mostrarInforme();
+    mostrarSla();
+    mostrarGeneral();
+    mostrarAlertas();
+    mostrarReglas();
+  } catch (e) {
+    if (silencioso && tickets.length) {
+      document.getElementById('actualizado').textContent = '· no se pudo actualizar; se muestran los datos anteriores';
+      return;
+    }
+    ultimaRespuesta = '';
+    tickets = [];
+    visibles = [];
+    document.getElementById('filas').replaceChildren();
+    mostrarResumen();
+    mostrarInforme();
+    mostrarSla();
+    mostrarGeneral();
+    mostrarAlertas();
+    mostrarReglas();
+    const causa = e instanceof TypeError ? 'el servidor local no responde; vuelve a iniciarlo' : e.message;
+    estado.textContent = `No se pudieron cargar los tickets: ${causa}. Pulsa Actualizar para reintentar.`;
+  } finally {
+    cargando = false;
+  }
+}
+
+const desdeElInicio = () => { pagina = 1; mostrar(); };
+buscar.oninput = desdeElInicio;
+selects.forEach(s => s.onchange = desdeElInicio);
+document.getElementById('por-pagina').onchange = desdeElInicio;
+document.getElementById('anterior').onclick = () => { pagina--; mostrar(); };
+document.getElementById('siguiente').onclick = () => { pagina++; mostrar(); };
+const slaDesdeElInicio = () => { paginaSla = 1; mostrarSla(); };
+document.getElementById('sla-buscar').oninput = slaDesdeElInicio;
+for (const id of ['sla-situacion', 'sla-tema', 'sla-por-pagina']) document.getElementById(id).onchange = slaDesdeElInicio;
+document.getElementById('sla-anterior').onclick = () => { paginaSla--; mostrarSla(); };
+document.getElementById('sla-siguiente').onclick = () => { paginaSla++; mostrarSla(); };
+document.getElementById('sla-limpiar').onclick = () => {
+  for (const id of ['sla-buscar', 'sla-situacion', 'sla-tema']) document.getElementById(id).value = '';
+  elegirOrganizacion('');
+};
+const orgSolicitudes = document.getElementById('org-solicitudes');
+const elegirOrganizacion = valor => {
+  orgSolicitudes.value = valor;
+  paginaSla = 1;
+  desdeElInicio();
+  mostrarSla();
+};
+orgSolicitudes.onchange = () => elegirOrganizacion(orgSolicitudes.value);
+document.getElementById('sla-organizacion').onchange = e => elegirOrganizacion(e.target.value);
+for (const tab of document.querySelectorAll('[role=tab]')) {
+  tab.onclick = () => tab.parentElement.querySelectorAll('[role=tab]').forEach(otra => {
+    otra.setAttribute('aria-selected', otra === tab);
+    document.getElementById(otra.getAttribute('aria-controls')).hidden = otra !== tab;
+  });
+}
+document.getElementById('limpiar').onclick = () => {
+  buscar.value = '';
+  selects.forEach(s => s.value = '');
+  orden = null;
+  elegirOrganizacion('');
+};
+document.getElementById('actualizar').onclick = () => { cerradas.clear(); cargar(); };
+// Actualización automática: cada 30 segundos y al volver a la pestaña del navegador.
+const refrescar = () => { if (!document.hidden && location.protocol !== 'file:') cargar(true); };
+setInterval(refrescar, 30000);
+document.addEventListener('visibilitychange', refrescar);
+document.getElementById('imprimir').onclick = () => print();
+document.querySelector('#informe-tipos .opciones').append(...Object.entries(TIPOS_INFORME).map(([v, t]) => {
+  const label = elemento('label', '');
+  const check = elemento('input', '');
+  check.type = 'checkbox';
+  check.value = v;
+  check.checked = true;
+  check.onchange = mostrarDocumento;
+  label.append(check, elemento('span', '', t.titulo));
+  return label;
+}));
+document.getElementById('informe-org').onchange = mostrarDocumento;
+// La lista se cierra al hacer clic fuera o con Esc.
+const listaTipos = document.getElementById('informe-tipos');
+document.addEventListener('click', e => { if (!listaTipos.contains(e.target)) listaTipos.open = false; });
+listaTipos.onkeydown = e => { if (e.key === 'Escape') { listaTipos.open = false; listaTipos.querySelector('summary').focus(); } };
+// El título de la página es el nombre que el navegador propone para el PDF.
+document.getElementById('descargar-pdf').onclick = () => {
+  const anterior = document.title;
+  const org = document.getElementById('informe-org').value || 'Todas';
+  document.title = `${tiposElegidos().map(v => TIPOS_INFORME[v].titulo).join(' y ')} - ${org}`.replace(/[\\/:*?"<>|]/g, ' ');
+  addEventListener('afterprint', () => { document.title = anterior; }, { once: true });
+  print();
+};
+window.onhashchange = cambiarVista;
+// El botón vuelve a mostrar las alertas que se cerraron.
+mostrarReglas();
+document.getElementById('ver-alertas').onclick = () => {
+  cerradas.clear();
+  mostrarAlertas();
+};
+cambiarVista();
+if (location.protocol === 'file:') irAlServidor();
+else cargar();
+</script>
+</body>
+</html>

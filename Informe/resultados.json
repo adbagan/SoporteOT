@@ -1,0 +1,132 @@
+{
+ "primera_pestana": "General:true",
+ "alertas": [
+  "⚑ Crítica · BECH-1\n×\nRV: Problemas con tickets Rechazados - Modulo Derechos ARSOP\nBanco Estado · 24-12-2026\nVer detalle"
+ ],
+ "primera_fila": [
+  "critica",
+  "BECH-1\tRV: Problemas con tickets Rechaza"
+ ],
+ "pagina1": [
+  10,
+  "Página 1 de 1"
+ ],
+ "total": "10 de 10 solicitudes",
+ "pagina2": [
+  5,
+  "Página 2 de 2"
+ ],
+ "orden_secciones": [
+  -553.5,
+  -308.5,
+  498
+ ],
+ "graficos": 8,
+ "descuadres": {},
+ "asignados": [
+  "alejandro.vera@alaya.cl\n1\n3\n4",
+  "adan.gonzalez@alaya.cl\n2\n1\n3",
+  "Sin asignar\n2\n2",
+  "ricardo.ojeda@alaya.cl\n1\n1"
+ ],
+ "donas": 0,
+ "tarjetas": [
+  10,
+  0,
+  3,
+  1,
+  6
+ ],
+ "tarjetas_cuadran": true,
+ "avance": [
+  6,
+  4
+ ],
+ "avance_cuadra": true,
+ "columnas": {
+  "solicitudes": [
+   "2:4"
+  ],
+  "sla": [
+   "2:4"
+  ],
+  "general": [
+   "2:2",
+   "2:6"
+  ]
+ },
+ "org_defecto": [
+  "Todas",
+  "Todas"
+ ],
+ "por_organizacion": {},
+ "destacados": [
+  "Organización con más solicitudes",
+  "PRUEBA – Alaya QA",
+  "5 solicitudes",
+  "Día con más ingresos",
+  "21-12-2026",
+  "4 solicitudes",
+  "Severidad alta o crítica",
+  "2",
+  "de 10 solicitudes",
+  "Avance",
+  "60%",
+  "6 de 10 terminadas"
+ ],
+ "sla": 10,
+ "graficos_sla": 12,
+ "sla_vencidas": 2,
+ "csv_sla": 2,
+ "orden": true,
+ "busqueda": 1,
+ "filtro": 4,
+ "filtro_ok": true,
+ "resumen": [
+  "4",
+  "Total de solicitudes",
+  "0",
+  "Nuevas",
+  "0",
+  "Abiertas",
+  "0",
+  "En curso",
+  "4",
+  "Terminadas"
+ ],
+ "csv_filas": 4,
+ "csv_columnas": 16,
+ "csv_parejo": true,
+ "detalle": true,
+ "cierra": true,
+ "error": "No se pudieron cargar los tickets: No hay conexión con la API o tardó demasiado. Pulsa Actualizar para reintentar.",
+ "reintento": "10 de 10 solicitudes",
+ "movil_sin_desborde": true,
+ "config": true,
+ "globos_config": 1,
+ "informe_tablas": 6,
+ "orgs_informe": [
+  "Todas",
+  "Alaya",
+  "Banco Estado",
+  "Banco Itau",
+  "PRUEBA – Alaya QA"
+ ],
+ "informes": {
+  "solicitudes": [
+   1,
+   4
+  ],
+  "sla": [
+   1,
+   4
+  ],
+  "ambos": [
+   2,
+   8
+  ]
+ },
+ "lista_cierra": true,
+ "vuelve": "10 de 10 solicitudes",
+ "errores_js": []
+}
