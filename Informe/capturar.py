@@ -184,6 +184,8 @@ try:
         pg.keyboard.press('Escape'); res['lista_cierra'] = not casillas.first.is_visible()
         pg.click('#tab-datos')
         pg.click('nav a:has-text("Dashboard")'); res['vuelve'] = pg.inner_text('#estado')
+        pg.click('nav a:has-text("Informe")'); pg.reload(); pg.wait_for_function('tickets.length > 0')
+        res['al_actualizar'] = [pg.inner_text('#titulo'), pg.locator('#vista-dashboard').is_visible(), pg.inner_text('#version')]
         res['errores_js'] = errores_antes
         nav.close()
 finally:

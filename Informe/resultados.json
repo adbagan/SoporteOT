@@ -129,5 +129,10 @@
  "informe_descuadres": {},
  "lista_cierra": true,
  "vuelve": "10 de 10 solicitudes",
+ "al_actualizar": [
+  "Dashboard",
+  true,
+  "Versión 1.0"
+ ],
  "errores_js": []
 }
