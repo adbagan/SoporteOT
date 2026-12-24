@@ -394,6 +394,9 @@
   <p id="config-nota">La dirección y la clave se cambian en el archivo .env; los endpoints, en endpoints.js. Después, reinicia la aplicación.</p>
 </section>
 <section id="vista-informe" hidden>
+  <div class="selector-org generador">
+    <label for="informe-org">Organización</label><select id="informe-org"><option value="">Todas</option></select>
+  </div>
   <div class="pestanas" role="tablist" aria-label="Secciones del informe">
     <button role="tab" id="tab-datos" aria-controls="panel-datos" aria-selected="true">Datos</button>
     <button role="tab" id="tab-generar" aria-controls="panel-generar" aria-selected="false">Generar informe</button>
@@ -404,7 +407,6 @@
   </div>
   <div id="panel-generar" role="tabpanel" aria-labelledby="tab-generar" hidden>
     <div class="selector-org generador">
-      <label for="informe-org">Organización</label><select id="informe-org"><option value="">Todas</option></select>
       <span id="etiqueta-tipos">Tipo de informe</span>
       <details id="informe-tipos"><summary aria-describedby="etiqueta-tipos"></summary><div class="opciones"></div></details>
       <button id="descargar-pdf">Descargar PDF</button>
@@ -1064,9 +1066,12 @@ const tiposElegidos = () => [...document.querySelectorAll('#informe-tipos input:
 
 // El informe usa todos los tickets, sin los filtros del dashboard.
 function mostrarInforme() {
+  // mostrarDocumento actualiza la lista de organizaciones; Datos usa la misma elección.
   mostrarDocumento();
+  const org = document.getElementById('informe-org').value;
+  const lista = tickets.filter(t => !org || t.organization === org);
   document.getElementById('informe-resumen').textContent = tickets.length
-    ? `${tickets.length} tickets al ${new Date().toLocaleString('es-CL')}`
+    ? `${lista.length} ${lista.length === 1 ? 'ticket' : 'tickets'} de ${org || 'todas las organizaciones'} al ${new Date().toLocaleString('es-CL')}`
     : 'No hay datos para el informe.';
   const grupos = [
     ['Estado', t => ESTADOS[t.status] || t.status],
@@ -1078,7 +1083,7 @@ function mostrarInforme() {
   ];
   document.getElementById('informe-tablas').replaceChildren(...(tickets.length ? grupos : []).map(([titulo, valor]) => {
     const totales = new Map();
-    for (const t of tickets) {
+    for (const t of lista) {
       const clave = valor(t) || '—';
       totales.set(clave, (totales.get(clave) || 0) + 1);
     }
@@ -1371,7 +1376,7 @@ document.querySelector('#informe-tipos .opciones').append(...Object.entries(TIPO
   label.append(check, elemento('span', '', t.titulo));
   return label;
 }));
-document.getElementById('informe-org').onchange = mostrarDocumento;
+document.getElementById('informe-org').onchange = mostrarInforme;
 // La lista se cierra al hacer clic fuera o con Esc.
 const listaTipos = document.getElementById('informe-tipos');
 document.addEventListener('click', e => { if (!listaTipos.contains(e.target)) listaTipos.open = false; });
@@ -1385,7 +1390,7 @@ document.getElementById('descargar-pdf').onclick = () => {
   print();
 };
 // Subir este número con cada cambio que se entregue.
-const VERSION = '1.1';
+const VERSION = '1.2';
 document.getElementById('version').textContent = `Versión ${VERSION}`;
 window.onhashchange = cambiarVista;
 // El botón vuelve a mostrar las alertas que se cerraron.

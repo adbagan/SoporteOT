@@ -180,6 +180,23 @@ try:
             mal = {k: [vistos[k], esperado[k]] for k in esperado if vistos[k] != esperado[k]}
             if mal: res['informe_descuadres'][org or 'Todas'] = mal
         pg.select_option('#informe-org', '')
+        # La lista de organizaciones manda también en Datos y suma sola las nuevas.
+        res['datos_descuadres'] = {}
+        pg.click('#tab-datos')
+        for org in [''] + sorted({t['organization'] for t in api if t.get('organization')}):
+            pg.select_option('#informe-org', org)
+            n = sum(1 for t in api if not org or t['organization'] == org)
+            sumas = [sum(int(x) for x in p.locator('td:last-child').all_inner_texts()) for p in pg.locator('#informe-tablas .panel').all()]
+            if sumas != [n] * 6: res['datos_descuadres'][org or 'Todas'] = [sumas, n]
+        pg.select_option('#informe-org', '')
+        res['org_nueva'] = pg.evaluate("""() => {
+          tickets.push({ ...tickets[0], id: 'nueva', organization: 'Organización nueva' });
+          mostrarInforme();
+          const esta = [...document.getElementById('informe-org').options].some(o => o.value === 'Organización nueva');
+          tickets.pop(); mostrarInforme();
+          return esta;
+        }""")
+        pg.click('#tab-generar')
         foto('20_generar')
         pg.keyboard.press('Escape'); res['lista_cierra'] = not casillas.first.is_visible()
         pg.click('#tab-datos')

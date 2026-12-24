@@ -127,12 +127,14 @@
   ]
  },
  "informe_descuadres": {},
+ "datos_descuadres": {},
+ "org_nueva": true,
  "lista_cierra": true,
  "vuelve": "10 de 10 solicitudes",
  "al_actualizar": [
   "Dashboard",
   true,
-  "Versión 1.1"
+  "Versión 1.2"
  ],
  "errores_js": []
 }
