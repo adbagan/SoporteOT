@@ -150,6 +150,36 @@ try:
         for nombre, marcas in (('solicitudes', (True, False)), ('sla', (False, True)), ('ambos', (True, True))):
             for i, m in enumerate(marcas): casillas.nth(i).set_checked(m)
             res['informes'][nombre] = [pg.locator('#informe-documento .hoja').count(), pg.locator('#informe-documento section').count()]
+        # Informe contra los datos de la API: gráficos, críticas y altas y horas, por organización.
+        api = pg.evaluate("fetch('/api/tickets').then(r => r.json())")
+        api = api if isinstance(api, list) else api['data']
+        num = lambda x: float(x.replace('h', '').replace('.', '').replace(',', '.'))
+        res['informe_descuadres'] = {}
+        for org in [''] + sorted({t['organization'] for t in api if t.get('organization')}):
+            pg.select_option('#informe-org', org)
+            lista = [t for t in api if not org or t['organization'] == org]
+            urg = [t for t in lista if t['priority'] in ('critical', 'high')]
+            filas = pg.locator('#informe-documento .urgentes tr').all()
+            cuerpo = [f.locator('td').all_inner_texts() for f in filas[1:-1]]
+            vistos = {}
+            donas = pg.locator('#informe-documento .hoja').nth(0).locator('.dona')
+            vistos['graficos'] = [sum(int(b) for b in donas.nth(i).locator('li b').all_inner_texts()) for i in range(3)]
+            esperado = {'graficos': [len(lista)] * 3}
+            prio = [int(b) for b in donas.nth(1).locator('li b').all_inner_texts()]
+            vistos['criticas_y_altas_grafico'] = prio[0] + prio[1]; esperado['criticas_y_altas_grafico'] = len(urg)
+            vistos['filas'] = len(cuerpo); esperado['filas'] = min(len(urg), 3)
+            if urg:
+                vistos['total_horas'] = num(filas[-1].locator('td').all_inner_texts()[-1])
+                esperado['total_horas'] = sum(t.get('loggedHours') or 0 for t in urg)
+                por_codigo = {t['code']: t for t in urg}
+                vistos['horas_por_fila'] = {c[0]: num(c[4]) for c in cuerpo}
+                esperado['horas_por_fila'] = {c[0]: (por_codigo.get(c[0], {}).get('loggedHours') or 0) for c in cuerpo}
+            total_sla = pg.locator('#informe-documento .hoja').nth(1).locator('[id$=-total]').inner_text()
+            vistos['horas_sla'] = num(total_sla.split(':')[1].strip().rstrip('.'))
+            esperado['horas_sla'] = sum(t.get('loggedHours') or 0 for t in lista)
+            mal = {k: [vistos[k], esperado[k]] for k in esperado if vistos[k] != esperado[k]}
+            if mal: res['informe_descuadres'][org or 'Todas'] = mal
+        pg.select_option('#informe-org', '')
         foto('20_generar')
         pg.keyboard.press('Escape'); res['lista_cierra'] = not casillas.first.is_visible()
         pg.click('#tab-datos')

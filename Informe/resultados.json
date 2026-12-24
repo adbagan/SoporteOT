@@ -115,7 +115,7 @@
  "informes": {
   "solicitudes": [
    1,
-   4
+   5
   ],
   "sla": [
    1,
@@ -123,9 +123,10 @@
   ],
   "ambos": [
    2,
-   8
+   9
   ]
  },
+ "informe_descuadres": {},
  "lista_cierra": true,
  "vuelve": "10 de 10 solicitudes",
  "errores_js": []
