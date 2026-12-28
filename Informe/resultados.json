@@ -8,38 +8,37 @@
   "BECH-1\tRV: Problemas con tickets Rechaza"
  ],
  "pagina1": [
-  10,
+  5,
   "Página 1 de 1"
  ],
- "total": "10 de 10 solicitudes",
+ "total": "5 de 5 solicitudes",
  "pagina2": [
   5,
-  "Página 2 de 2"
+  "Página 1 de 1"
  ],
  "orden_secciones": [
-  -553.5,
-  -308.5,
-  498
+  324.5,
+  569.5,
+  1376
  ],
- "graficos": 8,
+ "graficos": 7,
  "descuadres": {},
  "asignados": [
-  "alejandro.vera@alaya.cl\n1\n3\n4",
   "adan.gonzalez@alaya.cl\n2\n1\n3",
-  "Sin asignar\n2\n2",
+  "alejandro.vera@alaya.cl\n1\n1",
   "ricardo.ojeda@alaya.cl\n1\n1"
  ],
  "donas": 0,
  "tarjetas": [
-  10,
+  5,
   0,
   3,
   1,
-  6
+  1
  ],
  "tarjetas_cuadran": true,
  "avance": [
-  6,
+  1,
   4
  ],
  "avance_cuadra": true,
@@ -62,28 +61,29 @@
  "por_organizacion": {},
  "destacados": [
   "Organización con más solicitudes",
-  "PRUEBA – Alaya QA",
-  "5 solicitudes",
+  "Alaya",
+  "3 solicitudes",
   "Día con más ingresos",
-  "21-12-2026",
-  "4 solicitudes",
+  "24-12-2026",
+  "1 solicitud",
   "Severidad alta o crítica",
   "2",
-  "de 10 solicitudes",
+  "de 5 solicitudes",
   "Avance",
-  "60%",
-  "6 de 10 terminadas"
+  "20%",
+  "1 de 5 terminadas"
  ],
- "sla": 10,
+ "sla": 5,
  "graficos_sla": 12,
  "sla_vencidas": 4,
  "csv_sla": 4,
  "orden": true,
  "busqueda": 1,
- "filtro": 4,
+ "filtro_prioridad": "Media",
+ "filtro": 1,
  "filtro_ok": true,
  "resumen": [
-  "4",
+  "1",
   "Total de solicitudes",
   "0",
   "Nuevas",
@@ -91,16 +91,16 @@
   "Abiertas",
   "0",
   "En curso",
-  "4",
+  "1",
   "Terminadas"
  ],
- "csv_filas": 4,
- "csv_columnas": 16,
+ "csv_filas": 1,
+ "csv_columnas": 19,
  "csv_parejo": true,
  "detalle": true,
  "cierra": true,
  "error": "No se pudieron cargar los tickets: No hay conexión con la API o tardó demasiado. Pulsa Actualizar para reintentar.",
- "reintento": "10 de 10 solicitudes",
+ "reintento": "5 de 5 solicitudes",
  "movil_sin_desborde": true,
  "config": true,
  "globos_config": 1,
@@ -109,12 +109,11 @@
   "Todas",
   "Alaya",
   "Banco Estado",
-  "Banco Itau",
-  "PRUEBA – Alaya QA"
+  "Banco Itau"
  ],
  "informes": {
   "solicitudes": [
-   1,
+   2,
    5
   ],
   "sla": [
@@ -122,7 +121,7 @@
    4
   ],
   "ambos": [
-   2,
+   3,
    9
   ]
  },
@@ -150,7 +149,7 @@
   "28-12 al 31-12-2026 (4 días hábiles)"
  ],
  "lista_cierra": true,
- "vuelve": "10 de 10 solicitudes",
+ "vuelve": "5 de 5 solicitudes",
  "al_actualizar": [
   "Dashboard",
   true,

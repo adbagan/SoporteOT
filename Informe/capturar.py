@@ -38,8 +38,10 @@ try:
         res['primera_fila'] = [pg.locator('#filas tr').first.get_attribute('class'), pg.locator('#filas tr').first.inner_text()[:40]]
         res['pagina1'] = [filas(), pg.inner_text('#pagina')]; res['total'] = pg.inner_text('#estado')
         foto('1_listado', full_page=True)
-        pg.select_option('#por-pagina', '5'); pg.click('#siguiente'); res['pagina2'] = [filas(), pg.inner_text('#pagina')]
-        pg.click('#anterior'); pg.select_option('#por-pagina', '10')
+        pg.select_option('#por-pagina', '5')
+        if pg.locator('#siguiente').is_enabled(): pg.click('#siguiente')  # con 5 o menos solicitudes no hay otra página
+        res['pagina2'] = [filas(), pg.inner_text('#pagina')]
+        pg.select_option('#por-pagina', '10')
         res['orden_secciones'] = pg.evaluate("['resumen','g-prioridad','filas'].map(i=>document.getElementById(i).getBoundingClientRect().top)")
         res['graficos'] = pg.locator('.barra-fila:visible').count()
         # Consistencia: cada gráfico debe sumar lo mismo que las tarjetas.
@@ -104,8 +106,10 @@ try:
         pg.click('#limpiar')
         pg.fill('#buscar', 'evaluacion'); res['busqueda'] = filas(); foto('3_busqueda')
         pg.click('#limpiar')
-        pg.select_option('[data-filtro=status]', 'closed'); pg.select_option('[data-filtro=priority]', 'low')
-        res['filtro'] = filas(); res['filtro_ok'] = set(col(5)) == {'Terminada'} and set(col(6)) == {'Baja'}
+        baja = next(t['priority'] for t in datos if t['status'] == 'closed')  # una combinación que exista en los datos
+        pg.select_option('[data-filtro=status]', 'closed'); pg.select_option('[data-filtro=priority]', baja)
+        res['filtro_prioridad'] = pg.locator('[data-filtro=priority]').evaluate('e=>e.selectedOptions[0].text')
+        res['filtro'] = filas(); res['filtro_ok'] = set(col(5)) == {'Terminada'} and set(col(6)) == {res['filtro_prioridad']}
         foto('4_filtros')
         res['resumen'] = pg.locator('#resumen').inner_text().split('\n')
         with pg.expect_download() as d:
@@ -174,12 +178,21 @@ try:
                 por_codigo = {t['code']: t for t in urg}
                 vistos['horas_por_fila'] = {c[0]: num(c[4]) for c in cuerpo}
                 esperado['horas_por_fila'] = {c[0]: (por_codigo.get(c[0], {}).get('loggedHours') or 0) for c in cuerpo}
-            total_sla = pg.locator('#informe-documento .hoja').nth(1).locator('[id$=-total]').inner_text()
+            ultimos = {}
+            for t in lista:
+                e = sorted([x for x in t.get('timeEntries') or [] if (x.get('detail') or '').strip()], key=lambda x: x['createdAt'])
+                ultimos[t['code']] = e[-1]['detail'].strip()[:150] if e else 'Sin comentarios'
+            vistos['comentarios'] = {c[0]: c[2].rstrip('…') for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios tr').all()[1:])}
+            esperado['comentarios'] = ultimos
+            total_sla = pg.locator('#informe-documento .hoja [id$=-total]').inner_text()
             vistos['horas_sla'] = num(total_sla.split(':')[1].strip().rstrip('.'))
             esperado['horas_sla'] = sum(t.get('loggedHours') or 0 for t in lista)
             mal = {k: [vistos[k], esperado[k]] for k in esperado if vistos[k] != esperado[k]}
             if mal: res['informe_descuadres'][org or 'Todas'] = mal
         pg.select_option('#informe-org', '')
+        pg.evaluate("document.getElementById('alertas').hidden = true")
+        pg.locator('#informe-documento .comentarios').first.locator('xpath=..').screenshot(path=os.path.join(CAP, '23_comentarios.png'))
+        pg.evaluate("document.getElementById('alertas').hidden = false")
         # La lista de organizaciones manda también en Datos y suma sola las nuevas.
         res['datos_descuadres'] = {}
         pg.click('#tab-datos')

@@ -61,7 +61,7 @@ d.add_heading('1. Resumen', 1)
 d.add_paragraph('Se construyó una aplicación web local que consulta la API de la ticketera y muestra los tickets de forma ordenada, '
     'con un dashboard de tres pestañas (General, Solicitudes y SLA), gráficos, consulta por organización, búsqueda, filtros, detalle, '
     'alertas flotantes configurables, informes en PDF y exportación a Excel. Los cinco sprints están terminados. '
-    'Al momento de las pruebas la API entregó 10 solicitudes.')
+    'Al momento de las pruebas la API entregó 5 solicitudes.')
 tabla('Sprints', [['Sprint', 'Lo construido', 'Estado'],
     ['1', 'Conexión a la API, recorrido de páginas y listado', 'Terminado'],
     ['2', 'Orden por columna, búsqueda y filtros', 'Terminado'],
@@ -91,18 +91,19 @@ tabla('Pruebas del servidor', [['Prueba', 'Resultado'],
     ['La página no contiene la clave y el archivo .env no es accesible', 'Aprobada']], [13, 4])
 d.add_heading('3.2. Aplicación en el navegador, con los datos reales', 2)
 tabla('Pruebas de la pantalla', [['Prueba', 'Resultado'],
-    ['Listado completo (10 solicitudes)', 'Aprobada'],
+    ['Listado completo (5 solicitudes)', 'Aprobada'],
     ['Orden por la columna Creado', 'Aprobada'],
     ['Búsqueda «evaluacion», sin tilde (1 ticket)', 'Aprobada'],
-    ['Filtros Terminada y Baja (4 solicitudes)', 'Aprobada'],
-    ['Paginación (10 filas por página), gráficos y pestaña SLA', 'Aprobada'],
-    ['Exportación: 4 filas filtradas y 16 columnas', 'Aprobada'],
+    ['Filtros Terminada y Media (1 solicitud)', 'Aprobada'],
+    ['Selector de filas por página, gráficos y pestaña SLA', 'Aprobada'],
+    ['Exportación: 1 fila filtrada y 19 columnas', 'Aprobada'],
     ['Abrir y cerrar el detalle', 'Aprobada'],
     ['Aviso de error y reintento', 'Aprobada'],
     ['Una solicitud nueva aparece sola, sin perder los filtros', 'Aprobada'],
     ['Prioridad crítica y estado nuevo incluidos en tarjetas y gráficos', 'Aprobada'],
     ['Las sumas de todos los gráficos coinciden con los totales', 'Aprobada'],
     ['Informes en PDF: hoja vertical con dos gráficos por fila', 'Aprobada'],
+    ['Último comentario de cada solicitud igual al de la API', 'Aprobada'],
     ['Consulta por organización: tarjetas y gráficos cuadran en cada una', 'Aprobada'],
     ['Horas por tema iguales a las registradas en la API', 'Aprobada'],
     ['Alertas por organización; críticas y nuevas separadas (datos simulados)', 'Aprobada'],
@@ -149,7 +150,9 @@ paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar 
     'Despliega la lista Tipo de informe y marca uno o varios: Resumen de solicitudes y Cumplimiento de SLA y horas; cada uno empieza en hoja nueva',
     'Revisa la vista previa: hoja vertical con dos gráficos por fila, una hoja por cada tipo marcado',
     'En Resumen de solicitudes, bajo los dos primeros gráficos revisa Solicitudes críticas y altas: código, título, prioridad, quién la tiene, horas y total de horas (muestra hasta 3 y avisa si hay más)',
+    'Después de ese resumen viene la hoja Último comentario por solicitud: código, título, el detalle más reciente registrado en las horas, con su autor y fecha; si no hay, dice Sin comentarios',
     'Pulsa Descargar PDF, elige Guardar como PDF como destino y pulsa Guardar'], '20_generar.png', 'Pestaña Generar informe', ancho=15)
+figura('23_comentarios.png', 'Hoja Último comentario por solicitud', ancho=15)
 paso('4.11. Cambiar de página', ['Debajo de la tabla elige cuántas filas ver por página',
     'Usa Anterior y Siguiente; la fila bajo el cursor queda marcada'], '11_cursor.png', 'Fila marcada y tabla paginada')
 paso('4.12. Revisar los SLA', ['En el Dashboard elige la pestaña SLA', 'Revisa el resumen y los gráficos de cumplimiento, prioridad, tema y Horas consumidas por tema', 'Filtra por situación o tema; las vencidas aparecen primero'],
