@@ -130,21 +130,24 @@
  "datos_descuadres": {},
  "org_nueva": true,
  "fechas_descuadres": {},
- "semanas": [
+ "anios": [
+  "2026"
+ ],
+ "semanas_noviembre": [
   "Todas",
-  "28-12 al 31-12-2026 (4 días hábiles)",
-  "21-12 al 24-12-2026 (4 días hábiles)",
-  "14-12 al 18-12-2026 (5 días hábiles)",
-  "07-12 al 11-12-2026 (4 días hábiles)",
-  "30-11 al 04-12-2026 (5 días hábiles)",
-  "23-11 al 27-11-2026 (5 días hábiles)",
-  "16-11 al 20-11-2026 (5 días hábiles)",
-  "09-11 al 13-11-2026 (5 días hábiles)",
   "02-11 al 06-11-2026 (5 días hábiles)",
-  "26-10 al 30-10-2026 (5 días hábiles)",
-  "19-10 al 23-10-2026 (5 días hábiles)",
-  "13-10 al 16-10-2026 (4 días hábiles)",
-  "05-10 al 09-10-2026 (5 días hábiles)"
+  "09-11 al 13-11-2026 (5 días hábiles)",
+  "16-11 al 20-11-2026 (5 días hábiles)",
+  "23-11 al 27-11-2026 (5 días hábiles)",
+  "30-11-2026 (1 día hábil)"
+ ],
+ "semanas_diciembre": [
+  "Todas",
+  "01-12 al 04-12-2026 (4 días hábiles)",
+  "07-12 al 11-12-2026 (4 días hábiles)",
+  "14-12 al 18-12-2026 (5 días hábiles)",
+  "21-12 al 24-12-2026 (4 días hábiles)",
+  "28-12 al 31-12-2026 (4 días hábiles)"
  ],
  "lista_cierra": true,
  "vuelve": "10 de 10 solicitudes",

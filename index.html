@@ -188,7 +188,10 @@
   .selector-org { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; background: #e8f2fa; border: 1px solid var(--marca); border-radius: 12px; }
   .selector-org label { font-weight: 700; color: var(--marca-oscura); }
   .selector-org .par { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
-  #informe-org, #informe-desde, #informe-hasta { min-width: 220px; }
+  #informe-org { min-width: 220px; }
+  #informe-anio, #informe-mes { min-width: 130px; }
+  #informe-semana { min-width: 250px; }
+  .selector-org select:disabled { opacity: .55; }
   #informe-fechas-nota { flex-basis: 100%; font-size: 12px; color: var(--suave); }
   .selector-org select { min-width: 260px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--marca); border-radius: 8px; background: #fff; font-weight: 600; }
   #aviso-reglas { color: #a50f15; font-weight: 700; margin: 0 0 8px; }
@@ -399,9 +402,10 @@
 <section id="vista-informe" hidden>
   <div class="selector-org generador">
     <label for="informe-org">Organización</label><select id="informe-org"><option value="">Todas</option></select>
-    <span class="par"><label for="informe-desde">Desde la semana</label><select id="informe-desde"><option value="">Todas</option></select></span>
-    <span class="par"><label for="informe-hasta">Hasta la semana</label><select id="informe-hasta"><option value="">Todas</option></select></span>
-    <span id="informe-fechas-nota" role="status">Al elegir semanas solo se consideran días hábiles.</span>
+    <span class="par"><label for="informe-anio">Año</label><select id="informe-anio"><option value="">Todos</option></select></span>
+    <span class="par"><label for="informe-mes">Mes</label><select id="informe-mes" disabled><option value="">Todos</option></select></span>
+    <span class="par"><label for="informe-semana">Semana</label><select id="informe-semana" disabled><option value="">Todas</option></select></span>
+    <span id="informe-fechas-nota" role="status">Al elegir un año solo se consideran días hábiles.</span>
   </div>
   <div class="pestanas" role="tablist" aria-label="Secciones del informe">
     <button role="tab" id="tab-datos" aria-controls="panel-datos" aria-selected="true">Datos</button>
@@ -1040,49 +1044,60 @@ const esHabil = dia => {
 // Semanas de lunes a domingo; se identifican por la fecha del lunes.
 const sumarDias = (dia, n) => { const f = new Date(`${dia}T12:00:00`); f.setDate(f.getDate() + n); return diaDe(f); };
 const lunesDe = dia => sumarDias(dia, -((new Date(`${dia}T12:00:00`).getDay() + 6) % 7));
-const habilesDe = lunes => Array.from({ length: 5 }, (_, i) => sumarDias(lunes, i)).filter(esHabil);
 const corta = d => d.split('-').reverse().join('-');
-// Lista las semanas desde la primera solicitud hasta hoy; se completa sola con los datos nuevos.
-function mostrarSemanas() {
-  if (!tickets.length) return;
-  const dias = [...tickets.map(t => diaDe(t.createdAt)), diaDe(new Date())].sort();
-  const semanas = [];
-  for (let l = lunesDe(dias[dias.length - 1]); l >= lunesDe(dias[0]); l = sumarDias(l, -7)) {
-    const habiles = habilesDe(l);
-    if (habiles.length) semanas.push([l, `${corta(habiles[0]).slice(0, 5)} al ${corta(habiles[habiles.length - 1])} (${habiles.length} ${habiles.length === 1 ? 'día hábil' : 'días hábiles'})`]);
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const PRIMER_ANIO = 2026;
+// Días hábiles de un mes agrupados por semana: una semana que cruza dos meses aparece en ambos.
+function semanasDelMes(anio, mes) {
+  const semanas = new Map();
+  for (let dia = `${anio}-${mes}-01`; dia.startsWith(`${anio}-${mes}`); dia = sumarDias(dia, 1)) {
+    if (!esHabil(dia)) continue;
+    const lunes = lunesDe(dia);
+    if (!semanas.has(lunes)) semanas.set(lunes, []);
+    semanas.get(lunes).push(dia);
   }
-  for (const id of ['informe-desde', 'informe-hasta']) {
-    const select = document.getElementById(id);
-    const elegida = select.value;
-    select.replaceChildren(new Option('Todas', ''), ...semanas.map(([v, texto]) => new Option(texto, v)));
-    select.value = semanas.some(([v]) => v === elegida) ? elegida : '';
-  }
+  return [...semanas].map(([lunes, dias]) => [lunes, dias.length === 1
+    ? `${corta(dias[0])} (1 día hábil)`
+    : `${corta(dias[0]).slice(0, 5)} al ${corta(dias.at(-1))} (${dias.length} días hábiles)`]);
 }
-// Solicitudes de la organización y las semanas elegidas. Sin semanas entran todas.
+// Carga una lista conservando lo elegido, si sigue existiendo.
+function llenar(id, todos, opciones) {
+  const select = document.getElementById(id);
+  const elegida = select.value;
+  select.replaceChildren(new Option(todos, ''), ...opciones.map(([v, texto]) => new Option(texto, v)));
+  select.value = opciones.some(([v]) => v === elegida) ? elegida : '';
+  return select.value;
+}
+// Año desde 2026 hasta el actual (o el de la solicitud más nueva); el mes pide año y la semana pide mes.
+function mostrarPeriodos() {
+  const ultimo = Math.max(PRIMER_ANIO, new Date().getFullYear(), ...tickets.map(t => Number(diaDe(t.createdAt).slice(0, 4))));
+  const anios = Array.from({ length: ultimo - PRIMER_ANIO + 1 }, (_, i) => String(PRIMER_ANIO + i));
+  const anio = llenar('informe-anio', 'Todos', anios.map(a => [a, a]));
+  const mes = llenar('informe-mes', 'Todos', anio ? MESES.map((m, i) => [String(i + 1).padStart(2, '0'), m]) : []);
+  const semana = llenar('informe-semana', 'Todas', anio && mes ? semanasDelMes(anio, mes) : []);
+  document.getElementById('informe-mes').disabled = !anio;
+  document.getElementById('informe-semana').disabled = !mes;
+  return { anio, mes, semana };
+}
+// Solicitudes de la organización y el período elegidos. Sin año entran todas.
 function filtrarInforme() {
-  mostrarSemanas();
+  const { anio, mes, semana } = mostrarPeriodos();
   const org = document.getElementById('informe-org').value;
-  const desde = document.getElementById('informe-desde').value;
-  const hasta = document.getElementById('informe-hasta').value;
   const deLaOrg = tickets.filter(t => !org || t.organization === org);
-  if (!desde && !hasta) return { org, lista: deLaOrg, periodo: '', fuera: 0 };
-  const primerDia = l => corta(habilesDe(l)[0]);
-  const ultimoDia = l => corta(habilesDe(l).at(-1));
-  const periodo = [desde && `desde el ${primerDia(desde)}`, hasta && `hasta el ${ultimoDia(hasta)}`].filter(Boolean).join(' ');
+  if (!anio) return { org, lista: deLaOrg, periodo: '', fuera: 0 };
   const enRango = deLaOrg.filter(t => {
-    const semana = lunesDe(diaDe(t.createdAt));
-    return (!desde || semana >= desde) && (!hasta || semana <= hasta);
+    const dia = diaDe(t.createdAt);
+    return dia.startsWith(mes ? `${anio}-${mes}` : anio) && (!semana || lunesDe(dia) === semana);
   });
   const lista = enRango.filter(t => esHabil(diaDe(t.createdAt)));
+  const nombreSemana = () => document.getElementById('informe-semana').selectedOptions[0].text.replace(/ \(.*/, '');
+  const periodo = semana ? `de la semana ${nombreSemana()}` : mes ? `de ${MESES[mes - 1].toLowerCase()} ${anio}` : `de ${anio}`;
   return { org, lista, periodo, fuera: enRango.length - lista.length };
 }
 function notaFechas({ periodo, fuera }) {
-  const desde = document.getElementById('informe-desde').value;
-  const hasta = document.getElementById('informe-hasta').value;
-  document.getElementById('informe-fechas-nota').textContent = desde && hasta && desde > hasta
-    ? '⚠ La semana Desde es posterior a la semana Hasta.'
-    : !periodo ? 'Al elegir semanas solo se consideran días hábiles.'
-      : `Solo días hábiles (sin sábados, domingos ni feriados).${fuera ? ` Quedaron fuera ${fuera} ${fuera === 1 ? 'solicitud creada' : 'solicitudes creadas'} en días no hábiles.` : ''}`;
+  document.getElementById('informe-fechas-nota').textContent = !periodo
+    ? 'Al elegir un año solo se consideran días hábiles.'
+    : `Solo días hábiles (sin sábados, domingos ni feriados).${fuera ? ` Quedaron fuera ${fuera} ${fuera === 1 ? 'solicitud creada' : 'solicitudes creadas'} en días no hábiles.` : ''}`;
 }
 
 // Arma el documento con la organización y el tipo elegidos.
@@ -1446,7 +1461,7 @@ document.querySelector('#informe-tipos .opciones').append(...Object.entries(TIPO
   label.append(check, elemento('span', '', t.titulo));
   return label;
 }));
-for (const id of ['informe-org', 'informe-desde', 'informe-hasta']) document.getElementById(id).onchange = mostrarInforme;
+for (const id of ['informe-org', 'informe-anio', 'informe-mes', 'informe-semana']) document.getElementById(id).onchange = mostrarInforme;
 // La lista se cierra al hacer clic fuera o con Esc.
 const listaTipos = document.getElementById('informe-tipos');
 document.addEventListener('click', e => { if (!listaTipos.contains(e.target)) listaTipos.open = false; });
