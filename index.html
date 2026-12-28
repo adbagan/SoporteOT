@@ -233,15 +233,15 @@
   .informe-doc .pista { height: 18px; }
   .informe-doc th, .informe-doc td { padding: 4px; }
   .informe-doc td:first-child, .informe-doc td:last-child { white-space: nowrap; }
-  @media screen and (max-width: 700px) { .informe-doc .urgentes { overflow-x: auto; } .informe-doc table.comentarios { min-width: 0; } .informe-doc .cuadricula, .informe-doc .cuadricula.con-urgentes { grid-template-rows: none; grid-template-columns: 1fr; grid-auto-rows: auto; } .informe-doc .hoja { padding: 16px; min-height: 0; } }
+  @media screen and (max-width: 700px) { .informe-doc .semana { overflow-x: auto; } .informe-doc table.comentarios { min-width: 0; } .informe-doc .cuadricula { grid-template-rows: none; grid-template-columns: 1fr; grid-auto-rows: auto; } .informe-doc .hoja { padding: 16px; min-height: 0; } }
   .informe-doc table { width: 100%; font-size: 11px; }
-  .informe-doc .cuadricula.con-urgentes { grid-template-rows: 1fr auto 1fr; grid-auto-rows: auto; }
-  .informe-doc .con-urgentes .dona svg { width: 112px; height: 112px; }
-  .informe-doc .urgentes { grid-column: 1 / -1; }
-  .informe-doc .urgentes td:nth-child(2) { white-space: normal; }
-  .informe-doc .urgentes td:nth-child(4), .informe-doc .urgentes td:nth-child(5) { white-space: nowrap; overflow-wrap: normal; }
-  .informe-doc .urgentes tr.total { font-weight: 700; }
-  .informe-doc .urgentes th, .informe-doc .urgentes td { padding: 2px 4px; line-height: 1.25; }
+  .informe-doc .cuadricula.fija { flex: none; }
+  .informe-doc .total-horas { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0 8px; padding: 10px 14px; border-radius: 10px; background: var(--marca-oscura); color: #fff; font-size: 15px; font-weight: 700; }
+  .informe-doc .total-horas strong { font-size: 30px; line-height: 1.1; white-space: nowrap; }
+  .informe-doc .semana td:nth-child(2) { white-space: normal; }
+  .informe-doc .semana td:nth-child(4), .informe-doc .semana td:nth-child(5) { white-space: nowrap; overflow-wrap: normal; }
+  .informe-doc .semana tr.total { font-weight: 700; }
+  .informe-doc .semana th, .informe-doc .semana td { padding: 2px 4px; line-height: 1.25; }
   .informe-doc table.comentarios { border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; }
   .informe-doc .comentarios th, .informe-doc .comentarios td { padding: 6px 4px; vertical-align: top; white-space: normal; border-bottom: 1px solid #b6c2d2; }
   .informe-doc .comentarios th:nth-child(1) { width: 10%; }
@@ -798,10 +798,10 @@ function mostrarGrafico() {
 }
 
 // Suma las horas registradas (loggedHours) de cada tema.
-function graficoHoras(lista, id = 'g-horas-tema', idTotal = 'horas-total', limite = Infinity) {
+function graficoHoras(lista, id = 'g-horas-tema', idTotal = 'horas-total', limite = Infinity, clave = t => t.type) {
   const horas = l => l.reduce((a, t) => a + (Number(t.loggedHours) || 0), 0);
   const texto_ = h => `${h.toLocaleString('es-CL', { maximumFractionDigits: 2 })} h`;
-  const grupos = agrupar(lista, t => t.type).map(([tema, l]) => [tema, horas(l)]).sort((a, b) => b[1] - a[1]);
+  const grupos = agrupar(lista, clave).map(([tema, l]) => [tema, horas(l)]).sort((a, b) => b[1] - a[1]);
   if (grupos.length > limite) {
     const resto = grupos.splice(limite - 1);
     grupos.push([`Otros (${resto.length})`, resto.reduce((a, g) => a + g[1], 0)]);
@@ -964,14 +964,16 @@ const principales = grupos => grupos.length <= MAXIMO_FILAS ? grupos
 const TIPOS_INFORME = {
   solicitudes: {
     titulo: 'Resumen de solicitudes',
-    urgentes: true,
+    semana: true,
     comentarios: true,
     descripcion: 'Cuántas solicitudes hay, en qué estado están, su urgencia, sus temas y quién las atiende.',
     secciones: [
       ['Solicitudes por estado', 'Cuántas están nuevas, abiertas, en curso o terminadas.', (id, l) => dona(id, partesEstado(l))],
       ['Solicitudes por prioridad', 'Urgencia de las solicitudes: crítica, alta, media o baja.', (id, l) => dona(id, partesPrioridad(l))],
-      ['Solicitudes por tema', 'De qué tratan las solicitudes.', (id, l) => dona(id, partesTema(l))],
+      ['Solicitudes por tema', 'De qué tratan las solicitudes del período elegido.', (id, l) => dona(id, partesTema(l).filter(p => p[2]))],
       ['Solicitudes por asignado', 'Cuántas tiene a cargo cada persona y en qué estado.', (id, l) => grafico(id, principales(agrupar(l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')), SERIES_ESTADO())],
+      ['Horas por asignado', 'Horas registradas en las solicitudes que tiene cada persona.', (id, l) =>
+        cajaHoras(id, l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')],
     ],
   },
   sla: {
@@ -984,15 +986,7 @@ const TIPOS_INFORME = {
       ['SLA por prioridad', 'Vencidas y en plazo según la urgencia.', (id, l) => grafico(id,
         Object.entries(PRIORIDADES).map(([v, n]) => [n, l.filter(t => t.sla && t.priority === v)]),
         [['Vencidas', COLOR_SLA.vencido, t => t.sla.overdue], ['En plazo', COLOR_SLA.plazo, t => !t.sla.overdue]])],
-      ['Horas consumidas por tema', 'Horas registradas en las solicitudes de cada tema.', (id, l) => {
-        const caja = document.getElementById(id);
-        const total = elemento('p', '');
-        const barras = elemento('div', 'horas');
-        total.id = `${id}-total`;
-        barras.id = `${id}-barras`;
-        caja.replaceChildren(total, barras);
-        graficoHoras(l, barras.id, total.id, MAXIMO_FILAS - 1);
-      }],
+      ['Horas consumidas por tema', 'Horas registradas en las solicitudes de cada tema.', (id, l) => cajaHoras(id, l, t => t.type)],
       ['Solicitudes vencidas', 'Las que superaron su plazo, desde la más antigua.', (id, l) => {
         const vencidas = l.filter(t => t.sla?.overdue).sort((a, b) => Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt));
         const tabla = elemento('table', '');
@@ -1005,34 +999,52 @@ const TIPOS_INFORME = {
   },
 };
 
-// Franja de críticas y altas: va a todo el ancho, debajo de los dos primeros gráficos.
-const MAXIMO_URGENTES = 3; // más filas no caben en la hoja junto a los 4 gráficos
-function seccionUrgentes(lista) {
-  const urgentes = lista.filter(t => t.priority === 'critical' || t.priority === 'high').sort(ordenInicial);
-  const horas = n => `${n.toLocaleString('es-CL')} h`;
-  const seccion = elemento('section', 'urgentes');
-  seccion.append(elemento('h3', '', 'Solicitudes críticas y altas'),
-    elemento('p', 'descripcion', 'Las más urgentes: primero las críticas y luego las altas.'));
-  if (!urgentes.length) {
-    seccion.append(elemento('p', '', 'No hay solicitudes críticas ni altas.'));
+// Gráfico de horas dentro de una sección del informe, agrupado por lo que indique `clave`.
+function cajaHoras(id, lista, clave) {
+  const total = elemento('p', ''), barras = elemento('div', 'horas');
+  total.id = `${id}-total`;
+  barras.id = `${id}-barras`;
+  document.getElementById(id).replaceChildren(total, barras);
+  graficoHoras(lista, barras.id, total.id, MAXIMO_FILAS - 1, clave);
+}
+
+// Todas las solicitudes del período elegido; las que no caben bajo los gráficos 1 y 2 siguen en otra hoja.
+const FILAS_PRIMERA = 9, FILAS_SIGUIENTES = 18;
+function seccionesSemana(lista, periodo) {
+  const orden = [...lista].sort(ordenInicial);
+  const horas = n => `${n.toLocaleString('es-CL', { maximumFractionDigits: 2 })} h`;
+  const total = horas(orden.reduce((n, t) => n + (Number(t.loggedHours) || 0), 0));
+  const titulo = periodo ? `Solicitudes ${periodo}` : 'Todas las solicitudes';
+  const trozos = [orden.slice(0, FILAS_PRIMERA)];
+  for (let i = FILAS_PRIMERA; i < orden.length; i += FILAS_SIGUIENTES) trozos.push(orden.slice(i, i + FILAS_SIGUIENTES));
+  return trozos.map((trozo, i) => {
+    const seccion = elemento('section', 'semana');
+    seccion.append(elemento('h3', '', `${titulo}${i ? ' (continuación)' : ''}`));
+    if (!i) {
+      const destacado = elemento('p', 'total-horas', 'Total de horas invertidas');
+      destacado.append(elemento('strong', '', total));
+      seccion.append(destacado);
+    }
+    if (!trozo.length) {
+      seccion.append(elemento('p', '', 'No hay solicitudes en el período elegido.'));
+      return seccion;
+    }
+    const tabla = elemento('table', '');
+    tabla.append(filaDe(['Código', 'Título', 'Criticidad', 'Quién la tiene', 'Horas'], 'th'), ...trozo.map(t => {
+      const fila = filaDe([t.code, recortar(t.title, 70), PRIORIDADES[t.priority] || t.priority || '—',
+        t.assignee ? nombre(t.assignee) : 'Sin asignar', horas(Number(t.loggedHours) || 0)]);
+      fila.children[2].style.color = COLOR_PRIORIDAD[t.priority] || '';
+      fila.children[2].style.fontWeight = '700';
+      return fila;
+    }));
+    if (i === trozos.length - 1) {
+      const fila = filaDe(['', '', '', 'Total de horas', total]);
+      fila.className = 'total';
+      tabla.append(fila);
+    }
+    seccion.append(tabla);
     return seccion;
-  }
-  const tabla = elemento('table', '');
-  tabla.append(filaDe(['Código', 'Título', 'Prioridad', 'Quién la tiene', 'Horas'], 'th'));
-  urgentes.slice(0, MAXIMO_URGENTES).forEach(t => {
-    const fila = filaDe([t.code, t.title.length > 70 ? `${t.title.slice(0, 70)}…` : t.title, PRIORIDADES[t.priority],
-      t.assignee ? nombre(t.assignee) : 'Sin asignar', horas(t.loggedHours || 0)]);
-    fila.children[2].style.color = COLOR_PRIORIDAD[t.priority];
-    fila.children[2].style.fontWeight = '700';
-    tabla.append(fila);
   });
-  // El total incluye todas las críticas y altas, también las que no caben en la tabla.
-  const total = filaDe(['', '', '', 'Total de horas', horas(urgentes.reduce((n, t) => n + (t.loggedHours || 0), 0))]);
-  total.className = 'total';
-  tabla.append(total);
-  seccion.append(tabla);
-  if (urgentes.length > MAXIMO_URGENTES) seccion.append(elemento('p', 'descripcion', `Y ${urgentes.length - MAXIMO_URGENTES} más (incluidas en el total).`));
-  return seccion;
 }
 
 // Hojas con el último comentario (detalle del último registro de horas) de cada solicitud.
@@ -1177,9 +1189,22 @@ function mostrarDocumento() {
       cuadricula.append(seccion);
       cuerpos.push([cuerpo.id, dibujar]);
     });
-    if (tipo.urgentes) {
-      cuadricula.classList.add('con-urgentes');
-      cuadricula.children[1].after(seccionUrgentes(lista));
+    if (tipo.semana) {
+      // Hoja 1: gráficos 1 y 2 con las solicitudes; después, los demás gráficos en su propia hoja.
+      const resto = elemento('div', 'hoja');
+      const otra = cabecera.cloneNode(true);
+      otra.querySelector('h2').textContent += ' (gráficos)';
+      const rejilla = elemento('div', 'cuadricula');
+      rejilla.append(...[...cuadricula.children].slice(2));
+      resto.append(otra, rejilla);
+      cuadricula.classList.add('fija');
+      const [primera, ...demas] = seccionesSemana(lista, periodo);
+      hoja.append(primera);
+      hojas.push(...demas.map(seccion => {
+        const h = elemento('div', 'hoja');
+        h.append(seccion);
+        return h;
+      }), resto);
     }
     if (tipo.comentarios) hojas.push(...hojasComentarios(lista));
   }

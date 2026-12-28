@@ -24,7 +24,7 @@
  "graficos": 7,
  "descuadres": {},
  "asignados": [
-  "adan.gonzalez@alaya.cl\n2\n1\n3",
+  "adan.gonzalez@alaya.cl\n1\n2\n3",
   "alejandro.vera@alaya.cl\n1\n1",
   "ricardo.ojeda@alaya.cl\n1\n1"
  ],
@@ -32,8 +32,8 @@
  "tarjetas": [
   5,
   0,
-  3,
-  1,
+  2,
+  2,
   1
  ],
  "tarjetas_cuadran": true,
@@ -113,16 +113,16 @@
  ],
  "informes": {
   "solicitudes": [
-   2,
-   5
+   3,
+   6
   ],
   "sla": [
    1,
    4
   ],
   "ambos": [
-   3,
-   9
+   4,
+   10
   ]
  },
  "informe_descuadres": {},

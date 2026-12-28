@@ -149,9 +149,11 @@ paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar 
     'Elige la organización (o Todas); las organizaciones nuevas aparecen solas en la lista',
     'Despliega la lista Tipo de informe y marca uno o varios: Resumen de solicitudes y Cumplimiento de SLA y horas; cada uno empieza en hoja nueva',
     'Revisa la vista previa: hoja vertical con dos gráficos por fila, una hoja por cada tipo marcado',
-    'En Resumen de solicitudes, bajo los dos primeros gráficos revisa Solicitudes críticas y altas: código, título, prioridad, quién la tiene, horas y total de horas (muestra hasta 3 y avisa si hay más)',
+    'En Resumen de solicitudes, bajo los dos primeros gráficos revisa la sección de solicitudes (su título indica la semana elegida): todas las solicitudes del período, sin importar la criticidad, con quién la tiene, horas y el total de horas destacado',
+    'En la hoja siguiente están Solicitudes por tema (solo los temas con al menos una solicitud), Solicitudes por asignado y Horas por asignado',
     'Después de ese resumen viene la hoja Último comentario por solicitud: código, título, criticidad, el detalle más reciente registrado en las horas, con su autor y fecha; si no hay, dice Sin comentarios',
     'Pulsa Descargar PDF, elige Guardar como PDF como destino y pulsa Guardar'], '20_generar.png', 'Pestaña Generar informe', ancho=15)
+figura('24_semana.png', 'Solicitudes de la semana con el total de horas', ancho=15)
 figura('23_comentarios.png', 'Hoja Último comentario por solicitud', ancho=15)
 paso('4.11. Cambiar de página', ['Debajo de la tabla elige cuántas filas ver por página',
     'Usa Anterior y Siguiente; la fila bajo el cursor queda marcada'], '11_cursor.png', 'Fila marcada y tabla paginada')

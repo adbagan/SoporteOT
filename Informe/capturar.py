@@ -159,33 +159,40 @@ try:
         api = api if isinstance(api, list) else api['data']
         num = lambda x: float(x.replace('h', '').replace('.', '').replace(',', '.'))
         res['informe_descuadres'] = {}
+        NOMBRES = {'critical': 'Crítica', 'high': 'Alta', 'medium': 'Media', 'low': 'Baja'}
+        def informe_periodo(lista):
+            doc = '#informe-documento '
+            horas = lambda l: round(sum(t.get('loggedHours') or 0 for t in l), 2)
+            vistos, esperado = {}, {}
+            filas = [f.locator('td').all_inner_texts() for f in pg.locator(doc + '.semana tr:has(td):not(.total)').all()]
+            vistos['solicitudes'] = {c[0]: (c[2], num(c[4])) for c in filas}
+            esperado['solicitudes'] = {t['code']: (NOMBRES.get(t['priority'], t['priority']), t.get('loggedHours') or 0) for t in lista}
+            if lista:
+                vistos['total_destacado'] = num(pg.locator(doc + '.total-horas strong').inner_text())
+                vistos['total_tabla'] = num(pg.locator(doc + '.semana tr.total td').last.inner_text())
+                esperado['total_destacado'] = esperado['total_tabla'] = horas(lista)
+            temas = {}
+            for t in lista: temas[t.get('type') or '—'] = temas.get(t.get('type') or '—', 0) + 1
+            dona = pg.locator(doc + 'section:has(h3:has-text("Solicitudes por tema")) .dona li')
+            vistos['temas'] = sorted(int(x) for x in dona.locator('b').all_inner_texts()); esperado['temas'] = sorted(temas.values())
+            quien = {(t['assignee'] or {}).get('name') or (t['assignee'] or {}).get('email') or 'Sin asignar' if t.get('assignee') else 'Sin asignar' for t in lista}
+            seccion = pg.locator(doc + 'section:has(h3:has-text("Horas por asignado"))')
+            vistos['asignados'] = seccion.locator('.barra-fila').count(); esperado['asignados'] = len(quien)
+            vistos['horas_asignados'] = num(seccion.locator('[id$=-total]').inner_text().split(':')[1].strip().rstrip('.'))
+            esperado['horas_asignados'] = horas(lista)
+            return vistos, esperado
         for org in [''] + sorted({t['organization'] for t in api if t.get('organization')}):
             pg.select_option('#informe-org', org)
             lista = [t for t in api if not org or t['organization'] == org]
-            urg = [t for t in lista if t['priority'] in ('critical', 'high')]
-            filas = pg.locator('#informe-documento .urgentes tr').all()
-            cuerpo = [f.locator('td').all_inner_texts() for f in filas[1:-1]]
-            vistos = {}
-            donas = pg.locator('#informe-documento .hoja').nth(0).locator('.dona')
-            vistos['graficos'] = [sum(int(b) for b in donas.nth(i).locator('li b').all_inner_texts()) for i in range(3)]
-            esperado = {'graficos': [len(lista)] * 3}
-            prio = [int(b) for b in donas.nth(1).locator('li b').all_inner_texts()]
-            vistos['criticas_y_altas_grafico'] = prio[0] + prio[1]; esperado['criticas_y_altas_grafico'] = len(urg)
-            vistos['filas'] = len(cuerpo); esperado['filas'] = min(len(urg), 3)
-            if urg:
-                vistos['total_horas'] = num(filas[-1].locator('td').all_inner_texts()[-1])
-                esperado['total_horas'] = sum(t.get('loggedHours') or 0 for t in urg)
-                por_codigo = {t['code']: t for t in urg}
-                vistos['horas_por_fila'] = {c[0]: num(c[4]) for c in cuerpo}
-                esperado['horas_por_fila'] = {c[0]: (por_codigo.get(c[0], {}).get('loggedHours') or 0) for c in cuerpo}
+            v = informe_periodo(lista)
+            vistos, esperado = v
             ultimos = {}
             for t in lista:
                 e = sorted([x for x in t.get('timeEntries') or [] if (x.get('detail') or '').strip()], key=lambda x: x['createdAt'])
                 ultimos[t['code']] = e[-1]['detail'].strip()[:150] if e else 'Sin comentarios'
             vistos['comentarios'] = {c[0]: (c[2], c[3].rstrip('…')) for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios tr').all()[1:])}
-            nombres = {'critical': 'Crítica', 'high': 'Alta', 'medium': 'Media', 'low': 'Baja'}
-            esperado['comentarios'] = {t['code']: (nombres.get(t['priority'], t['priority']), ultimos[t['code']]) for t in lista}
-            total_sla = pg.locator('#informe-documento .hoja [id$=-total]').inner_text()
+            esperado['comentarios'] = {t['code']: (NOMBRES.get(t['priority'], t['priority']), ultimos[t['code']]) for t in lista}
+            total_sla = pg.locator('#informe-documento section:has(h3:has-text("Horas consumidas por tema")) [id$=-total]').inner_text()
             vistos['horas_sla'] = num(total_sla.split(':')[1].strip().rstrip('.'))
             esperado['horas_sla'] = sum(t.get('loggedHours') or 0 for t in lista)
             mal = {k: [vistos[k], esperado[k]] for k in esperado if vistos[k] != esperado[k]}
@@ -223,6 +230,8 @@ try:
             n = sum(1 for t in api if habil(dia(t)) and cumple(dia(t)))
             sumas = [sum(int(x) for x in p.locator('td:last-child').all_inner_texts()) for p in pg.locator('#informe-tablas .panel').all()]
             enc = pg.locator('#informe-documento .informe-cabecera .datos').first.text_content()
+            v, e = informe_periodo([t for t in api if habil(dia(t)) and cumple(dia(t))])
+            if v != e: res['fechas_descuadres'][nombre + ' informe'] = [v, e]
             if (n and sumas != [n] * 6) or f'· {n} solicitud' not in enc: res['fechas_descuadres'][nombre] = [sumas, n, enc]
         pg.select_option('#informe-anio', '2026'); comprobar(lambda d: d.year == 2026, '2026')
         for mes in valores('mes'):
@@ -236,8 +245,11 @@ try:
         pg.select_option('#informe-mes', '12'); res['semanas_diciembre'] = pg.locator('#informe-semana option').all_inner_texts()
         if pg.locator('#cerrar-todas').count() and pg.locator('#cerrar-todas').is_visible(): pg.click('#cerrar-todas')
         foto('22_periodo')
-        pg.select_option('#informe-anio', '')
         pg.click('#tab-generar')
+        pg.evaluate("document.getElementById('alertas').hidden = true")
+        pg.locator('#informe-documento .semana').first.locator('xpath=..').screenshot(path=os.path.join(CAP, '24_semana.png'))
+        pg.evaluate("document.getElementById('alertas').hidden = false")
+        pg.select_option('#informe-anio', '')
         foto('20_generar')
         pg.keyboard.press('Escape'); res['lista_cierra'] = not casillas.first.is_visible()
         pg.click('#tab-datos')
