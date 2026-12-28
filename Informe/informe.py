@@ -141,7 +141,7 @@ paso('4.9. Menú: Configuración', ['En el menú lateral elige Configuración',
     'Más abajo puedes consultar la dirección de la API y los endpoints'], '8_configuracion.png', 'Vista Configuración')
 d.add_paragraph('Versión de la aplicación: 1.2 (se ve bajo el menú lateral). En el menú, bajo AlayIA Tickets, se lee Soporte OneTrust. Al abrir o actualizar la página siempre se muestra el Dashboard.')
 paso('4.10. Menú: Informe, pestaña Datos', ['En el menú lateral elige Informe', 'Arriba elige la Organización (por defecto Todas); la elección vale para Datos y Generar informe, y las organizaciones nuevas se agregan solas',
-    'Si quieres acotar el período, completa Desde y Hasta (junto a Organización): se consideran solo las solicitudes creadas en días hábiles, sin sábados, domingos ni feriados de Chile; sin fechas entran todas',
+    'Si quieres acotar el período, elige Desde la semana y Hasta la semana (junto a Organización); cada opción muestra sus días hábiles y se consideran solo las solicitudes creadas en ellos, sin sábados, domingos ni feriados de Chile; con Todas entran todas',
     'En la pestaña Datos revisa los totales de lo elegido',
     'Pulsa Imprimir o guardar PDF para conservarlo'], '9_informe.png', 'Vista Informe')
 paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar informe',
