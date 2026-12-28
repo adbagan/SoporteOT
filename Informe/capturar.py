@@ -196,6 +196,20 @@ try:
           tickets.pop(); mostrarInforme();
           return esta;
         }""")
+        # Filtro por fecha: solo días hábiles, contra los datos de la API.
+        from datetime import datetime
+        res['fechas_descuadres'] = {}
+        libres = pg.evaluate('[...FERIADOS]')
+        dia = lambda t: datetime.fromisoformat(t['createdAt'].replace('Z', '+00:00')).astimezone().date()
+        habil = lambda d: d.weekday() < 5 and d.isoformat() not in libres
+        dias = sorted({dia(t).isoformat() for t in api})
+        for desde, hasta in [(dias[0], dias[-1]), (dias[-1], dias[-1]), ('2026-12-25', '2026-12-27'), (dias[-1], dias[0])]:
+            pg.fill('#informe-desde', desde); pg.fill('#informe-hasta', hasta)
+            n = sum(1 for t in api if desde <= dia(t).isoformat() <= hasta and habil(dia(t)))
+            sumas = [sum(int(x) for x in p.locator('td:last-child').all_inner_texts()) for p in pg.locator('#informe-tablas .panel').all()]
+            enc = pg.locator('#informe-documento .informe-cabecera .datos').first.text_content()
+            if sumas != [n] * 6 or f'· {n} solicitud' not in enc: res['fechas_descuadres'][f'{desde} a {hasta}'] = [sumas, n, enc]
+        pg.fill('#informe-desde', ''); pg.fill('#informe-hasta', '')
         pg.click('#tab-generar')
         foto('20_generar')
         pg.keyboard.press('Escape'); res['lista_cierra'] = not casillas.first.is_visible()

@@ -187,6 +187,8 @@
   .linea .columna { filter: drop-shadow(0 3px 3px rgba(15,23,42,.25)); } .linea .columna:hover { filter: brightness(1.2); }
   .selector-org { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; background: #e8f2fa; border: 1px solid var(--marca); border-radius: 12px; }
   .selector-org label { font-weight: 700; color: var(--marca-oscura); }
+  .selector-org input[type="date"] { padding: 7px 10px; border: 1px solid var(--marca); border-radius: 8px; background: #fff; font: inherit; font-weight: 600; }
+  #informe-fechas-nota { flex-basis: 100%; font-size: 12px; color: var(--suave); }
   .selector-org select { min-width: 260px; max-width: 100%; padding: 8px 10px; border: 1px solid var(--marca); border-radius: 8px; background: #fff; font-weight: 600; }
   #aviso-reglas { color: #a50f15; font-weight: 700; margin: 0 0 8px; }
   .arbol { border: 1px solid #b6c2d2; border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
@@ -396,6 +398,9 @@
 <section id="vista-informe" hidden>
   <div class="selector-org generador">
     <label for="informe-org">Organización</label><select id="informe-org"><option value="">Todas</option></select>
+    <label for="informe-desde">Desde</label><input type="date" id="informe-desde">
+    <label for="informe-hasta">Hasta</label><input type="date" id="informe-hasta">
+    <span id="informe-fechas-nota" role="status">Con fechas elegidas solo se consideran días hábiles.</span>
   </div>
   <div class="pestanas" role="tablist" aria-label="Secciones del informe">
     <button role="tab" id="tab-datos" aria-controls="panel-datos" aria-selected="true">Datos</button>
@@ -1018,6 +1023,44 @@ function seccionUrgentes(lista) {
   return seccion;
 }
 
+// Feriados de Chile 2026 y 2027; en otros años solo se descartan sábados y domingos.
+const FERIADOS = new Set([
+  '2026-01-01', '2026-04-03', '2026-04-04', '2026-05-01', '2026-05-21', '2026-06-21', '2026-06-29', '2026-07-16',
+  '2026-08-15', '2026-09-18', '2026-09-19', '2026-10-12', '2026-10-31', '2026-11-01', '2026-12-08', '2026-12-25',
+  '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16',
+  '2027-08-15', '2027-09-17', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08', '2027-12-25',
+]);
+// Fecha local en formato AAAA-MM-DD, igual al de los campos Desde y Hasta.
+const diaDe = fechaHora => new Date(fechaHora).toLocaleDateString('en-CA');
+const esHabil = dia => {
+  const semana = new Date(`${dia}T12:00:00`).getDay();
+  return semana !== 0 && semana !== 6 && !FERIADOS.has(dia);
+};
+// Solicitudes de la organización y el período elegidos. Sin fechas entran todas.
+function filtrarInforme() {
+  const org = document.getElementById('informe-org').value;
+  const desde = document.getElementById('informe-desde').value;
+  const hasta = document.getElementById('informe-hasta').value;
+  const deLaOrg = tickets.filter(t => !org || t.organization === org);
+  const corta = d => d.split('-').reverse().join('-');
+  const periodo = [desde && `desde el ${corta(desde)}`, hasta && `hasta el ${corta(hasta)}`].filter(Boolean).join(' ');
+  if (!periodo) return { org, lista: deLaOrg, periodo, fuera: 0 };
+  const enRango = deLaOrg.filter(t => {
+    const dia = diaDe(t.createdAt);
+    return (!desde || dia >= desde) && (!hasta || dia <= hasta);
+  });
+  const lista = enRango.filter(t => esHabil(diaDe(t.createdAt)));
+  return { org, lista, periodo, fuera: enRango.length - lista.length };
+}
+function notaFechas({ periodo, fuera }) {
+  const desde = document.getElementById('informe-desde').value;
+  const hasta = document.getElementById('informe-hasta').value;
+  document.getElementById('informe-fechas-nota').textContent = desde && hasta && desde > hasta
+    ? '⚠ La fecha Desde es posterior a la fecha Hasta.'
+    : !periodo ? 'Con fechas elegidas solo se consideran días hábiles.'
+      : `Solo días hábiles (sin sábados, domingos ni feriados).${fuera ? ` Quedaron fuera ${fuera} ${fuera === 1 ? 'solicitud creada' : 'solicitudes creadas'} en días no hábiles.` : ''}`;
+}
+
 // Arma el documento con la organización y el tipo elegidos.
 function mostrarDocumento() {
   const select = document.getElementById('informe-org');
@@ -1033,14 +1076,16 @@ function mostrarDocumento() {
   document.getElementById('descargar-pdf').disabled = !tickets.length || !elegidos.length;
   if (!tickets.length || !elegidos.length) return documento.replaceChildren(elemento('p', 'descripcion',
     tickets.length ? 'Marca al menos un tipo de informe.' : 'No hay datos para el informe.'));
-  const lista = tickets.filter(t => !select.value || t.organization === select.value);
+  const filtro = filtrarInforme();
+  const { lista, periodo } = filtro;
+  notaFechas(filtro);
   const hojas = [];
   const cuerpos = [];
   // Cada tipo marcado empieza en hoja nueva, con su título.
   for (const tipo of elegidos.map(v => TIPOS_INFORME[v])) {
     const cabecera = elemento('header', 'informe-cabecera');
     cabecera.append(elemento('h2', '', tipo.titulo), elemento('p', '', tipo.descripcion),
-      elemento('p', 'datos', `Organización: ${select.value || 'Todas'} · ${lista.length} ${lista.length === 1 ? 'solicitud' : 'solicitudes'} · Generado el ${new Date().toLocaleDateString('es-CL')}`));
+      elemento('p', 'datos', `Organización: ${select.value || 'Todas'}${periodo ? ` · Días hábiles ${periodo}` : ''} · ${lista.length} ${lista.length === 1 ? 'solicitud' : 'solicitudes'} · Generado el ${new Date().toLocaleDateString('es-CL')}`));
     const hoja = elemento('div', 'hoja');
     const cuadricula = elemento('div', 'cuadricula');
     hoja.append(cabecera, cuadricula);
@@ -1068,10 +1113,11 @@ const tiposElegidos = () => [...document.querySelectorAll('#informe-tipos input:
 function mostrarInforme() {
   // mostrarDocumento actualiza la lista de organizaciones; Datos usa la misma elección.
   mostrarDocumento();
-  const org = document.getElementById('informe-org').value;
-  const lista = tickets.filter(t => !org || t.organization === org);
+  const filtro = filtrarInforme();
+  const { org, lista, periodo } = filtro;
+  notaFechas(filtro);
   document.getElementById('informe-resumen').textContent = tickets.length
-    ? `${lista.length} ${lista.length === 1 ? 'ticket' : 'tickets'} de ${org || 'todas las organizaciones'} al ${new Date().toLocaleString('es-CL')}`
+    ? `${lista.length} ${lista.length === 1 ? 'ticket' : 'tickets'} de ${org || 'todas las organizaciones'}${periodo ? `, días hábiles ${periodo},` : ''} al ${new Date().toLocaleString('es-CL')}`
     : 'No hay datos para el informe.';
   const grupos = [
     ['Estado', t => ESTADOS[t.status] || t.status],
@@ -1376,7 +1422,7 @@ document.querySelector('#informe-tipos .opciones').append(...Object.entries(TIPO
   label.append(check, elemento('span', '', t.titulo));
   return label;
 }));
-document.getElementById('informe-org').onchange = mostrarInforme;
+for (const id of ['informe-org', 'informe-desde', 'informe-hasta']) document.getElementById(id).onchange = mostrarInforme;
 // La lista se cierra al hacer clic fuera o con Esc.
 const listaTipos = document.getElementById('informe-tipos');
 document.addEventListener('click', e => { if (!listaTipos.contains(e.target)) listaTipos.open = false; });

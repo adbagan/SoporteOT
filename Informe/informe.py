@@ -55,7 +55,7 @@ def paso(titulo, pasos, archivo, leyenda, **k):
     figura(archivo, leyenda, **k)
 
 d.add_paragraph('Aplicación de tickets – Informe final', style='Title')
-d.add_paragraph('Fecha: 24-12-2026')
+d.add_paragraph('Fecha: 28-12-2026')
 
 d.add_heading('1. Resumen', 1)
 d.add_paragraph('Se construyó una aplicación web local que consulta la API de la ticketera y muestra los tickets de forma ordenada, '
@@ -141,7 +141,8 @@ paso('4.9. Menú: Configuración', ['En el menú lateral elige Configuración',
     'Más abajo puedes consultar la dirección de la API y los endpoints'], '8_configuracion.png', 'Vista Configuración')
 d.add_paragraph('Versión de la aplicación: 1.2 (se ve bajo el menú lateral). En el menú, bajo AlayIA Tickets, se lee Soporte OneTrust. Al abrir o actualizar la página siempre se muestra el Dashboard.')
 paso('4.10. Menú: Informe, pestaña Datos', ['En el menú lateral elige Informe', 'Arriba elige la Organización (por defecto Todas); la elección vale para Datos y Generar informe, y las organizaciones nuevas se agregan solas',
-    'En la pestaña Datos revisa los totales de la organización elegida',
+    'Si quieres acotar el período, completa Desde y Hasta (junto a Organización): se consideran solo las solicitudes creadas en días hábiles, sin sábados, domingos ni feriados de Chile; sin fechas entran todas',
+    'En la pestaña Datos revisa los totales de lo elegido',
     'Pulsa Imprimir o guardar PDF para conservarlo'], '9_informe.png', 'Vista Informe')
 paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar informe',
     'Elige la organización (o Todas); las organizaciones nuevas aparecen solas en la lista',

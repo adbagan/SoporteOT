@@ -76,8 +76,8 @@
  ],
  "sla": 10,
  "graficos_sla": 12,
- "sla_vencidas": 2,
- "csv_sla": 2,
+ "sla_vencidas": 4,
+ "csv_sla": 4,
  "orden": true,
  "busqueda": 1,
  "filtro": 4,
@@ -129,6 +129,7 @@
  "informe_descuadres": {},
  "datos_descuadres": {},
  "org_nueva": true,
+ "fechas_descuadres": {},
  "lista_cierra": true,
  "vuelve": "10 de 10 solicitudes",
  "al_actualizar": [
