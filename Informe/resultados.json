@@ -114,15 +114,15 @@
  "informes": {
   "solicitudes": [
    3,
-   6
+   5
   ],
   "sla": [
-   1,
+   2,
    4
   ],
   "ambos": [
-   4,
-   10
+   5,
+   9
   ]
  },
  "informe_descuadres": {},
@@ -153,7 +153,7 @@
  "al_actualizar": [
   "Dashboard",
   true,
-  "Versión 1.2"
+  "Versión 1.3"
  ],
  "errores_js": []
 }

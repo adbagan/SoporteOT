@@ -140,7 +140,7 @@ paso('4.9. Menú: Configuración', ['En el menú lateral elige Configuración',
     'Cuando llega una organización nueva, su nombre se agrega solo a la lista, activado y con Criticidad',
     'Se ven hasta 3 una bajo otra; las siguientes quedan encima',
     'Más abajo puedes consultar la dirección de la API y los endpoints'], '8_configuracion.png', 'Vista Configuración')
-d.add_paragraph('Versión de la aplicación: 1.2 (se ve bajo el menú lateral). En el menú, bajo AlayIA Tickets, se lee Soporte OneTrust. Al abrir o actualizar la página siempre se muestra el Dashboard.')
+d.add_paragraph('Versión de la aplicación: 1.3 (se ve bajo el menú lateral). En el menú, bajo AlayIA Tickets, se lee Soporte OneTrust. Al abrir o actualizar la página siempre se muestra el Dashboard.')
 paso('4.10. Menú: Informe, pestaña Datos', ['En el menú lateral elige Informe', 'Arriba elige la Organización (por defecto Todas); la elección vale para Datos y Generar informe, y las organizaciones nuevas se agregan solas',
     'Si quieres acotar el período, junto a Organización elige Año (desde 2026), luego Mes y luego Semana; cada semana muestra sus días hábiles y se consideran solo las solicitudes creadas en ellos, sin sábados, domingos ni feriados de Chile; con Todos entran todas',
     'En la pestaña Datos revisa los totales de lo elegido',
@@ -150,10 +150,12 @@ paso('4.10.1. Generar un informe en PDF', ['En Informe abre la pestaña Generar 
     'Despliega la lista Tipo de informe y marca uno o varios: Resumen de solicitudes y Cumplimiento de SLA y horas; cada uno empieza en hoja nueva',
     'Revisa la vista previa: hoja vertical con dos gráficos por fila, una hoja por cada tipo marcado',
     'En Resumen de solicitudes, bajo los dos primeros gráficos revisa la sección de solicitudes (su título indica la semana elegida): todas las solicitudes del período, sin importar la criticidad, con quién la tiene, horas y el total de horas destacado',
-    'En la hoja siguiente están Solicitudes por tema (solo los temas con al menos una solicitud), Solicitudes por asignado y Horas por asignado',
+    'En la hoja siguiente están Solicitudes por tema (solo los temas con al menos una solicitud), Solicitudes por asignado',
+    'En Cumplimiento de SLA y horas revisa el cumplimiento, el SLA por prioridad, las horas por tema y por asignado; en la hoja siguiente está la tabla completa de Solicitudes vencidas, con criticidad, quién la tiene, fecha de vencimiento y horas',
     'Después de ese resumen viene la hoja Último comentario por solicitud: código, título, criticidad, el detalle más reciente registrado en las horas, con su autor y fecha; si no hay, dice Sin comentarios',
     'Pulsa Descargar PDF, elige Guardar como PDF como destino y pulsa Guardar'], '20_generar.png', 'Pestaña Generar informe', ancho=15)
 figura('24_semana.png', 'Solicitudes de la semana con el total de horas', ancho=15)
+figura('25_vencidas.png', 'Tabla de solicitudes vencidas', ancho=15)
 figura('23_comentarios.png', 'Hoja Último comentario por solicitud', ancho=15)
 paso('4.11. Cambiar de página', ['Debajo de la tabla elige cuántas filas ver por página',
     'Usa Anterior y Siguiente; la fila bajo el cursor queda marcada'], '11_cursor.png', 'Fila marcada y tabla paginada')

@@ -176,10 +176,14 @@ try:
             dona = pg.locator(doc + 'section:has(h3:has-text("Solicitudes por tema")) .dona li')
             vistos['temas'] = sorted(int(x) for x in dona.locator('b').all_inner_texts()); esperado['temas'] = sorted(temas.values())
             quien = {(t['assignee'] or {}).get('name') or (t['assignee'] or {}).get('email') or 'Sin asignar' if t.get('assignee') else 'Sin asignar' for t in lista}
-            seccion = pg.locator(doc + 'section:has(h3:has-text("Horas por asignado"))')
+            seccion = pg.locator(doc + 'section:has(h3:has-text("Horas consumidas por asignado"))')
             vistos['asignados'] = seccion.locator('.barra-fila').count(); esperado['asignados'] = len(quien)
             vistos['horas_asignados'] = num(seccion.locator('[id$=-total]').inner_text().split(':')[1].strip().rstrip('.'))
             esperado['horas_asignados'] = horas(lista)
+            tabla = pg.locator(doc + 'table.vencidas tr:has(td)')
+            if tabla.count() or pg.locator(doc + 'h2:has-text("Solicitudes vencidas")').count():
+                vistos['vencidas'] = sorted(f.locator('td').first.inner_text() for f in tabla.all())
+                esperado['vencidas'] = sorted(t['code'] for t in lista if (t.get('sla') or {}).get('overdue'))
             return vistos, esperado
         for org in [''] + sorted({t['organization'] for t in api if t.get('organization')}):
             pg.select_option('#informe-org', org)
@@ -190,7 +194,7 @@ try:
             for t in lista:
                 e = sorted([x for x in t.get('timeEntries') or [] if (x.get('detail') or '').strip()], key=lambda x: x['createdAt'])
                 ultimos[t['code']] = e[-1]['detail'].strip()[:150] if e else 'Sin comentarios'
-            vistos['comentarios'] = {c[0]: (c[2], c[3].rstrip('…')) for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios tr').all()[1:])}
+            vistos['comentarios'] = {c[0]: (c[2], c[3].rstrip('…')) for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios:not(.vencidas) tr').all()[1:])}
             esperado['comentarios'] = {t['code']: (NOMBRES.get(t['priority'], t['priority']), ultimos[t['code']]) for t in lista}
             total_sla = pg.locator('#informe-documento section:has(h3:has-text("Horas consumidas por tema")) [id$=-total]').inner_text()
             vistos['horas_sla'] = num(total_sla.split(':')[1].strip().rstrip('.'))
@@ -248,6 +252,7 @@ try:
         pg.click('#tab-generar')
         pg.evaluate("document.getElementById('alertas').hidden = true")
         pg.locator('#informe-documento .semana').first.locator('xpath=..').screenshot(path=os.path.join(CAP, '24_semana.png'))
+        pg.locator('#informe-documento table.vencidas').first.locator('xpath=..').screenshot(path=os.path.join(CAP, '25_vencidas.png'))
         pg.evaluate("document.getElementById('alertas').hidden = false")
         pg.select_option('#informe-anio', '')
         foto('20_generar')

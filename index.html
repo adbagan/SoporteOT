@@ -248,6 +248,12 @@
   .informe-doc .comentarios th:nth-child(2) { width: 21%; }
   .informe-doc .comentarios th:nth-child(3) { width: 13%; }
   .informe-doc .comentarios th:nth-child(5) { width: 21%; }
+  .informe-doc table.vencidas th:nth-child(1) { width: 10%; }
+  .informe-doc table.vencidas th:nth-child(2) { width: 30%; }
+  .informe-doc table.vencidas th:nth-child(3) { width: 13%; }
+  .informe-doc table.vencidas th:nth-child(4) { width: 27%; }
+  .informe-doc table.vencidas th:nth-child(5) { width: 12%; }
+  .informe-doc table.vencidas th:nth-child(6) { width: 8%; }
   #vista-informe .informe-doc td + td, #vista-informe .informe-doc th + th { text-align: left; }
   @media print {
     @page { size: letter portrait; margin: 12mm; }
@@ -972,13 +978,12 @@ const TIPOS_INFORME = {
       ['Solicitudes por prioridad', 'Urgencia de las solicitudes: crítica, alta, media o baja.', (id, l) => dona(id, partesPrioridad(l))],
       ['Solicitudes por tema', 'De qué tratan las solicitudes del período elegido.', (id, l) => dona(id, partesTema(l).filter(p => p[2]))],
       ['Solicitudes por asignado', 'Cuántas tiene a cargo cada persona y en qué estado.', (id, l) => grafico(id, principales(agrupar(l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')), SERIES_ESTADO())],
-      ['Horas por asignado', 'Horas registradas en las solicitudes que tiene cada persona.', (id, l) =>
-        cajaHoras(id, l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')],
     ],
   },
   sla: {
     titulo: 'Cumplimiento de SLA y horas',
-    descripcion: 'Si las solicitudes están dentro de plazo y cuántas horas se han consumido en cada tema.',
+    vencidas: true,
+    descripcion: 'Si las solicitudes están dentro de plazo y cuántas horas se han consumido por tema y por persona.',
     secciones: [
       ['Cumplimiento de SLA', 'Solicitudes vencidas y en plazo.', (id, l) => dona(id, [
         ['Vencidas', COLOR_SLA.vencido, l.filter(t => t.sla?.overdue).length],
@@ -987,14 +992,8 @@ const TIPOS_INFORME = {
         Object.entries(PRIORIDADES).map(([v, n]) => [n, l.filter(t => t.sla && t.priority === v)]),
         [['Vencidas', COLOR_SLA.vencido, t => t.sla.overdue], ['En plazo', COLOR_SLA.plazo, t => !t.sla.overdue]])],
       ['Horas consumidas por tema', 'Horas registradas en las solicitudes de cada tema.', (id, l) => cajaHoras(id, l, t => t.type)],
-      ['Solicitudes vencidas', 'Las que superaron su plazo, desde la más antigua.', (id, l) => {
-        const vencidas = l.filter(t => t.sla?.overdue).sort((a, b) => Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt));
-        const tabla = elemento('table', '');
-        tabla.append(filaDe(['Código', 'Título', 'Venció'], 'th'),
-          ...vencidas.slice(0, 5).map(t => filaDe([t.code, t.title.length > 30 ? `${t.title.slice(0, 30)}…` : t.title, fecha(t.sla.dueAt)])));
-        document.getElementById(id).replaceChildren(vencidas.length ? tabla : elemento('p', '', 'No hay solicitudes vencidas.'),
-          ...(vencidas.length > 5 ? [elemento('p', '', `Y ${vencidas.length - 5} más.`)] : []));
-      }],
+      ['Horas consumidas por asignado', 'Horas registradas en las solicitudes que tiene cada persona.', (id, l) =>
+        cajaHoras(id, l, t => t.assignee ? nombre(t.assignee) : 'Sin asignar')],
     ],
   },
 };
@@ -1044,6 +1043,36 @@ function seccionesSemana(lista, periodo) {
     }
     seccion.append(tabla);
     return seccion;
+  });
+}
+
+// Tabla completa de las solicitudes vencidas, en hojas propias.
+const VENCIDAS_POR_HOJA = 10;
+function hojasVencidas(lista) {
+  const orden = lista.filter(t => t.sla?.overdue).sort((a, b) => Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt));
+  const total = Math.max(1, Math.ceil(orden.length / VENCIDAS_POR_HOJA));
+  return Array.from({ length: total }, (_, i) => {
+    const hoja = elemento('div', 'hoja');
+    const cabecera = elemento('header', 'informe-cabecera');
+    cabecera.append(elemento('h2', '', `Solicitudes vencidas (${orden.length})${i ? ' (continuación)' : ''}`),
+      elemento('p', '', 'Las que superaron su plazo, desde la más antigua.'));
+    hoja.append(cabecera);
+    if (!orden.length) {
+      hoja.append(elemento('p', '', 'No hay solicitudes vencidas.'));
+      return hoja;
+    }
+    const tabla = elemento('table', 'comentarios vencidas');
+    tabla.append(filaDe(['Código', 'Título', 'Criticidad', 'Quién la tiene', 'Venció', 'Horas'], 'th'),
+      ...orden.slice(i * VENCIDAS_POR_HOJA, (i + 1) * VENCIDAS_POR_HOJA).map(t => {
+        const fila = filaDe([t.code, recortar(t.title, 70), PRIORIDADES[t.priority] || t.priority || '—',
+          t.assignee ? nombre(t.assignee) : 'Sin asignar', fecha(t.sla.dueAt),
+          `${(Number(t.loggedHours) || 0).toLocaleString('es-CL', { maximumFractionDigits: 2 })} h`]);
+        fila.children[2].style.color = COLOR_PRIORIDAD[t.priority] || '';
+        fila.children[2].style.fontWeight = '700';
+        return fila;
+      }));
+    hoja.append(tabla);
+    return hoja;
   });
 }
 
@@ -1194,7 +1223,7 @@ function mostrarDocumento() {
       const resto = elemento('div', 'hoja');
       const otra = cabecera.cloneNode(true);
       otra.querySelector('h2').textContent += ' (gráficos)';
-      const rejilla = elemento('div', 'cuadricula');
+      const rejilla = elemento('div', 'cuadricula fija');
       rejilla.append(...[...cuadricula.children].slice(2));
       resto.append(otra, rejilla);
       cuadricula.classList.add('fija');
@@ -1206,6 +1235,7 @@ function mostrarDocumento() {
         return h;
       }), resto);
     }
+    if (tipo.vencidas) hojas.push(...hojasVencidas(lista));
     if (tipo.comentarios) hojas.push(...hojasComentarios(lista));
   }
   hojas.forEach((h, i) => h.append(elemento('footer', '', `Uso Interno · Hoja ${i + 1} de ${hojas.length}`)));
@@ -1541,7 +1571,7 @@ document.getElementById('descargar-pdf').onclick = () => {
   print();
 };
 // Subir este número con cada cambio que se entregue.
-const VERSION = '1.2';
+const VERSION = '1.3';
 document.getElementById('version').textContent = `Versión ${VERSION}`;
 window.onhashchange = cambiarVista;
 // El botón vuelve a mostrar las alertas que se cerraron.
