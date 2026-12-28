@@ -244,9 +244,10 @@
   .informe-doc .urgentes th, .informe-doc .urgentes td { padding: 2px 4px; line-height: 1.25; }
   .informe-doc table.comentarios { border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; }
   .informe-doc .comentarios th, .informe-doc .comentarios td { padding: 6px 4px; vertical-align: top; white-space: normal; border-bottom: 1px solid #b6c2d2; }
-  .informe-doc .comentarios th:nth-child(1) { width: 11%; }
-  .informe-doc .comentarios th:nth-child(2) { width: 24%; }
-  .informe-doc .comentarios th:nth-child(4) { width: 22%; }
+  .informe-doc .comentarios th:nth-child(1) { width: 10%; }
+  .informe-doc .comentarios th:nth-child(2) { width: 21%; }
+  .informe-doc .comentarios th:nth-child(3) { width: 13%; }
+  .informe-doc .comentarios th:nth-child(5) { width: 21%; }
   #vista-informe .informe-doc td + td, #vista-informe .informe-doc th + th { text-align: left; }
   @media print {
     @page { size: letter portrait; margin: 12mm; }
@@ -1035,7 +1036,7 @@ function seccionUrgentes(lista) {
 }
 
 // Hojas con el último comentario (detalle del último registro de horas) de cada solicitud.
-const COMENTARIOS_POR_HOJA = 8; // con textos largos, más filas no caben en la hoja
+const COMENTARIOS_POR_HOJA = 6; // con textos largos, más filas no caben en la hoja
 const recortar = (texto, largo) => texto.length > largo ? `${texto.slice(0, largo)}…` : texto;
 const ultimoComentario = t => (t.timeEntries || []).filter(e => e.detail?.trim())
   .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
@@ -1053,11 +1054,14 @@ function hojasComentarios(lista) {
       return hoja;
     }
     const tabla = elemento('table', 'comentarios');
-    tabla.append(filaDe(['Código', 'Título', 'Último comentario', 'Autor y fecha'], 'th'),
+    tabla.append(filaDe(['Código', 'Título', 'Criticidad', 'Último comentario', 'Autor y fecha'], 'th'),
       ...orden.slice(i * COMENTARIOS_POR_HOJA, (i + 1) * COMENTARIOS_POR_HOJA).map(t => {
         const c = ultimoComentario(t);
-        return filaDe([t.code, recortar(t.title, 60), c ? recortar(c.detail.trim(), 150) : 'Sin comentarios',
+        const fila = filaDe([t.code, recortar(t.title, 60), PRIORIDADES[t.priority] || t.priority || '—', c ? recortar(c.detail.trim(), 150) : 'Sin comentarios',
           c ? `${c.author ? nombre(c.author) : 'Sin autor'} · ${fecha(c.createdAt)}` : '—']);
+        fila.children[2].style.color = COLOR_PRIORIDAD[t.priority] || '';
+        fila.children[2].style.fontWeight = '700';
+        return fila;
       }));
     hoja.append(tabla);
     return hoja;

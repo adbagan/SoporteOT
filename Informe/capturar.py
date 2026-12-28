@@ -182,8 +182,9 @@ try:
             for t in lista:
                 e = sorted([x for x in t.get('timeEntries') or [] if (x.get('detail') or '').strip()], key=lambda x: x['createdAt'])
                 ultimos[t['code']] = e[-1]['detail'].strip()[:150] if e else 'Sin comentarios'
-            vistos['comentarios'] = {c[0]: c[2].rstrip('…') for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios tr').all()[1:])}
-            esperado['comentarios'] = ultimos
+            vistos['comentarios'] = {c[0]: (c[2], c[3].rstrip('…')) for c in (f.locator('td').all_inner_texts() for f in pg.locator('#informe-documento .comentarios tr').all()[1:])}
+            nombres = {'critical': 'Crítica', 'high': 'Alta', 'medium': 'Media', 'low': 'Baja'}
+            esperado['comentarios'] = {t['code']: (nombres.get(t['priority'], t['priority']), ultimos[t['code']]) for t in lista}
             total_sla = pg.locator('#informe-documento .hoja [id$=-total]').inner_text()
             vistos['horas_sla'] = num(total_sla.split(':')[1].strip().rstrip('.'))
             esperado['horas_sla'] = sum(t.get('loggedHours') or 0 for t in lista)
