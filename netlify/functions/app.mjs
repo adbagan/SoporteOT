@@ -1,27 +1,17 @@
-// Toda la web en Netlify pasa por aquí: sin la contraseña no se entrega nada.
-import { createHash, timingSafeEqual } from 'node:crypto';
+// Toda la web en Netlify pasa por aquí. El sitio es público: no pide contraseña.
+// La clave de la API queda en Netlify y nunca se envía al navegador.
 import crearApi from '../../api.js';
 import pagina from '../pagina.mjs';
 
-const huella = texto => createHash('sha256').update(texto).digest();
-
 const responder = (status, tipo, cuerpo, extra = {}) => new Response(cuerpo, {
   status,
-  headers: { 'Content-Type': `${tipo}; charset=utf-8`, 'Cache-Control': 'no-store', ...extra },
+  headers: { 'Content-Type': `${tipo}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', ...extra },
 });
 
 export default async req => {
-  const { API_URL, API_KEY, APP_PASSWORD } = process.env;
-  if (!API_URL || !API_KEY || !APP_PASSWORD) {
-    return responder(503, 'text/plain', 'Faltan variables en Netlify: API_URL, API_KEY o APP_PASSWORD');
-  }
-  // El navegador pide usuario y contraseña; el usuario puede ser cualquiera.
-  const [tipo, dato = ''] = (req.headers.get('authorization') || '').split(' ');
-  const credencial = Buffer.from(dato, 'base64').toString('utf8');
-  const clave = credencial.slice(credencial.indexOf(':') + 1);
-  if (tipo !== 'Basic' || !timingSafeEqual(huella(clave), huella(APP_PASSWORD))) {
-    return responder(401, 'text/plain', 'Se necesita la contraseña',
-      { 'WWW-Authenticate': 'Basic realm="SoporteOT", charset="UTF-8"' });
+  const { API_URL, API_KEY } = process.env;
+  if (!API_URL || !API_KEY) {
+    return responder(503, 'text/plain', 'Faltan variables en Netlify: API_URL o API_KEY');
   }
 
   const ruta = new URL(req.url).pathname;
