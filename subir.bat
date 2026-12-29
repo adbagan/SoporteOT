@@ -13,7 +13,7 @@ if not errorlevel 1 goto subir
 
 set "MENSAJE=Cambios en SoporteOT"
 set /p "MENSAJE=Describe el cambio y pulsa Enter: "
-git -c user.name=SoporteOT -c user.email=soporteot@localhost commit -q -m "%MENSAJE%"
+git commit -q -m "%MENSAJE%"
 if errorlevel 1 goto fallo_git
 
 :subir
