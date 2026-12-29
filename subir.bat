@@ -1,10 +1,10 @@
 @echo off
-rem Prueba, guarda y sube los cambios; Netlify publica solo al recibirlos.
+rem Prueba, guarda y sube los cambios; Vercel publica solo al recibirlos.
 chcp 65001 >nul
 cd /d "%~dp0"
 
 echo Ejecutando las pruebas...
-node --test pruebas.js netlify.test.js
+node --test pruebas.js vercel.test.js
 if errorlevel 1 goto fallo_pruebas
 
 git add -A
@@ -20,7 +20,7 @@ if errorlevel 1 goto fallo_git
 git push origin main
 if errorlevel 1 goto fallo_git
 echo.
-echo LISTO. En un par de minutos se actualiza https://soporteot.netlify.app
+echo LISTO. En un par de minutos se actualiza https://soporteot.vercel.app
 goto fin
 
 :fallo_pruebas

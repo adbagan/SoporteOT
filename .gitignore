@@ -3,4 +3,4 @@ __pycache__/
 *.log
 ~$*
 publico/
-netlify/pagina.mjs
+lib/pagina.mjs

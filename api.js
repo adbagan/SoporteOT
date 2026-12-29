@@ -1,4 +1,4 @@
-// Consultas a la API, compartidas por el servidor local (servidor.js) y Netlify.
+// Consultas a la API, compartidas por el servidor local (servidor.js) y Vercel.
 const ENDPOINTS = require('./endpoints');
 
 module.exports = ({ API_URL, API_KEY }, dondeRevisar = 'el archivo .env') => {
