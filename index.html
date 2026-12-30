@@ -158,18 +158,15 @@
   #filas tr.critica:hover, #sla-filas tr.critica:hover { background: #fbd5d5; }
   #ver-alertas { background: #a50f15; border-color: #a50f15; color: #fff; }
   #alertas { position: fixed; top: 90px; right: 16px; z-index: 20; width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px 4px; }
-  .ranura { display: grid; flex: none; }
-  .globo { grid-area: 1 / 1; align-self: start; transform: translate(var(--corrimiento), var(--corrimiento)); background: var(--aviso); color: #fff; border: 2px solid #fff; border-radius: 14px; box-shadow: 0 0 0 2px var(--aviso), 0 14px 32px rgba(15,23,42,.45); padding: 10px 12px 12px 16px; animation: entrar .35s ease-out; }
-  .globo.critica { --aviso: #a50f15; } .globo.nueva { --aviso: #0b4f7c; } .globo.organizacion { --aviso: #5b21b6; }
+  .globo { flex: none; background: var(--aviso); color: #fff; border: 2px solid #fff; border-radius: 14px; box-shadow: 0 8px 20px rgba(15,23,42,.35); padding: 10px 12px 12px; animation: entrar .35s ease-out; }
+  .globo.critica { --aviso: #a50f15; } .globo.vencida { --aviso: #8a3b00; }
   .globo .cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
   .globo .cerrar { background: transparent; border: 0; color: #fff; font-size: 22px; line-height: 1; padding: 0 8px; }
-  .globo .titulo { font-weight: 600; margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .globo .pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
-  .globo .pie button { background: #fff; border-color: #fff; color: var(--aviso); padding: 4px 12px; }
-  .grupo-alertas { display: flex; flex-direction: column; gap: 10px; flex: none; }
-  .grupo-alertas h2 { margin: 0; align-self: flex-start; font-size: 13px; padding: 4px 12px; border-radius: 99px; color: #fff; background: #0b4f7c; box-shadow: 0 4px 10px rgba(15,23,42,.3); }
-  .grupo-alertas.critica h2 { background: #a50f15; }
-  .horas .barra-fila { grid-template-columns: minmax(90px, 38%) 1fr 56px; } .horas b { white-space: nowrap; }
+  .globo h3 { margin: 8px 0 4px; font-size: 13px; color: #fff; }
+  .globo ul { list-style: none; margin: 0; padding: 0; max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .globo li button { width: 100%; text-align: left; background: #fff; border-color: #fff; color: var(--aviso); padding: 4px 10px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel-sla .tabla th, #panel-sla .tabla td { padding-left: 7px; padding-right: 7px; font-size: 12px; }
+  .horas .barra-fila {grid-template-columns: minmax(90px, 38%) 1fr 56px; } .horas b { white-space: nowrap; }
   #cerrar-todas { align-self: flex-end; flex: none; box-shadow: 0 6px 16px rgba(15,23,42,.3); }
   @keyframes entrar { from { opacity: 0; translate: 110% 0; } }
   @media (prefers-reduced-motion: reduce) { .globo { animation: none; } }
@@ -331,7 +328,7 @@
 <div id="panel-sla" role="tabpanel" aria-labelledby="tab-sla" hidden>
   <div class="selector-org"><label for="sla-organizacion">Organización a consultar</label><select id="sla-organizacion"><option value="">Todas</option></select></div>
   <h2 class="seccion">Resumen de SLA</h2>
-  <p class="descripcion">SLA es el plazo comprometido para atender cada solicitud.</p>
+  <p class="descripcion">SLA es el plazo comprometido para atender cada solicitud: se mide desde la creación del ticket hasta el primer comentario.</p>
   <div class="resumen" id="sla-resumen"></div>
   <h2 class="seccion">Gráficos de SLA</h2>
   <p class="descripcion">Cuántas solicitudes están vencidas y cuántas en plazo.</p>
@@ -352,7 +349,7 @@
   <p id="sla-estado" class="cuenta" role="status"></p>
   <div class="tabla">
     <table>
-      <thead><tr><th>Código</th><th>Título</th><th>Tema</th><th>Estado</th><th>Prioridad</th><th>Plazo</th><th>Vence</th><th>Situación</th></tr></thead>
+      <thead><tr><th>Código</th><th>Título</th><th>Tema</th><th>Estado</th><th>Prioridad</th><th>Plazo</th><th>Creado</th><th>Primer comentario</th><th>Vence</th><th>Situación</th></tr></thead>
       <tbody id="sla-filas"></tbody>
     </table>
   </div>
@@ -879,10 +876,10 @@ function mostrarSla() {
 
   const etiqueta = (clase, contenido) => elemento('span', `etiqueta ${clase}`, contenido);
   document.getElementById('sla-filas').replaceChildren(...slaVisibles.slice((paginaSla - 1) * porPagina, paginaSla * porPagina).map(t => {
-    const tr = filaDe([t.code, t.title, t.type, '', '', `${t.sla.hours} h`, fechaHora(t.sla.dueAt), '']);
+    const tr = filaDe([t.code, t.title, t.type, '', '', `${t.sla.hours} h`, fechaHora(t.createdAt), fechaHora(t.sla.firstCommentAt), fechaHora(t.sla.dueAt), '']);
     tr.children[3].append(etiqueta(`status-${t.status}`, ESTADOS[t.status] || t.status));
     tr.children[4].append(etiqueta(`priority-${t.priority}`, PRIORIDADES[t.priority] || t.priority));
-    tr.children[7].append(etiqueta(t.sla.overdue ? 'sla-vencido' : 'sla-plazo', t.sla.overdue ? 'Vencido' : 'En plazo'));
+    tr.children[9].append(etiqueta(t.sla.overdue ? 'sla-vencido' : 'sla-plazo', t.sla.overdue ? 'Vencido' : 'En plazo'));
     tr.onclick = () => abrirDetalle(t);
     if (esCritica(t)) tr.className = 'critica';
     return tr;
@@ -891,7 +888,7 @@ function mostrarSla() {
 
 const fechaHora = f => f ? new Date(f).toLocaleString('es-CL') : '—';
 const persona = p => [p?.name, p?.email].filter(Boolean).join(' · ') || '—';
-const sla = s => s ? `${s.hours} horas, vence el ${fechaHora(s.dueAt)} (${s.overdue ? 'vencido' : 'dentro de plazo'})` : '—';
+const sla = s => s ? `${s.hours} horas, vence el ${fechaHora(s.dueAt)}, primer comentario: ${s.firstCommentAt ? fechaHora(s.firstCommentAt) : 'sin comentarios'} (${s.overdue ? 'vencido' : 'dentro de plazo'})` : '—';
 
 // Campos del detalle; los usa también la exportación.
 const camposDetalle = t => [
@@ -1320,6 +1317,15 @@ async function irAlServidor() {
 // Si la API trae un estado o prioridad que no conocemos, se agrega para que no quede fuera de ningún total.
 function registrar(lista) {
   for (const t of lista) {
+    if (t.sla) {
+      // El SLA se cumple si el primer comentario entró antes del vencimiento (creación + horas).
+      // Sin comentario cuenta la fecha de resolución y, si tampoco hay, la hora actual.
+      const primero = (t.timeEntries || []).filter(e => e.detail?.trim()).map(e => e.createdAt)
+        .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+      const respuesta = primero || t.resolvedAt;
+      t.sla.firstCommentAt = primero || null;
+      t.sla.overdue = (respuesta ? Date.parse(respuesta) : Date.now()) > Date.parse(t.sla.dueAt);
+    }
     if (t.status && !ESTADOS[t.status]) { ESTADOS[t.status] = t.status; COLOR_ESTADO[t.status] = '#64748b'; }
     if (t.priority && !PRIORIDADES[t.priority]) { PRIORIDADES[t.priority] = t.priority; COLOR_PRIORIDAD[t.priority] = '#64748b'; }
   }
@@ -1328,71 +1334,66 @@ function registrar(lista) {
 // Alertas cerradas: solo hasta que se vuelva a ingresar o actualizar la página.
 const cerradas = new Set();
 // Reglas por organización (quedan guardadas en este navegador).
-// Una organización recién detectada empieza activada y avisando de sus críticas.
-const POR_DEFECTO = { activa: true, nuevas: false, criticas: true };
+// Una organización recién detectada empieza activada y avisando de sus críticas y vencidas.
+const POR_DEFECTO = { activa: true, vencidas: true, criticas: true };
 const reglas = { orgs: JSON.parse(localStorage.getItem('reglasAlertas') || '{}').orgs || {} };
-const reglaDe = org => Object.hasOwn(reglas.orgs, org) ? reglas.orgs[org] : POR_DEFECTO;
+const reglaDe = org => ({ ...POR_DEFECTO, ...(Object.hasOwn(reglas.orgs, org) ? reglas.orgs[org] : {}) });
 
-const TIPOS_AVISO = [['nuevas', 'Nueva solicitud'], ['criticas', 'Criticidad: solo las críticas']];
+const TIPOS_AVISO = [['criticas', 'Criticidad: solo las críticas'], ['vencidas', 'Vencidas (SLA)']];
 const cumple = {
-  nuevas: t => t.status === 'new',
   criticas: t => t.priority === 'critical' && t.status !== 'closed',
+  vencidas: t => Boolean(t.sla?.overdue) && t.status !== 'closed',
 };
 // Tipos de aviso que cumple una solicitud según la regla de su organización.
+const GRUPOS_ALERTA = [['criticas', 'Críticas'], ['vencidas', 'Vencidas']];
 const motivosDe = t => {
-  const r = reglaDe(t.organization);
-  return r.activa ? [r.criticas && cumple.criticas(t) && 'Crítica', r.nuevas && cumple.nuevas(t) && 'Nueva solicitud'].filter(Boolean) : [];
+  const r = reglaDe(t.organization || '—');
+  return r.activa ? GRUPOS_ALERTA.filter(([v]) => r[v] && cumple[v](t)).map(([v]) => v) : [];
 };
 
-// Una alerta exige su organización activada Y un tipo de aviso marcado dentro de ella.
-// Cada tipo es una alerta aparte: una solicitud nueva y crítica genera una en cada grupo.
-const GRUPOS_ALERTA = [['Crítica', 'critica', 'Críticas'], ['Nueva solicitud', 'nueva', 'Nuevas solicitudes']];
+// Una tarjeta por organización, con sus críticas y sus vencidas. Primero las que tienen críticas.
 function alertasActivas() {
-  return [...tickets]
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-    .flatMap(t => motivosDe(t).map(motivo => ({ t, motivo, clave: `${t.id}:${motivo}` })));
+  return agrupar(tickets.filter(t => motivosDe(t).length), t => t.organization)
+    .map(([org, lista]) => {
+      const grupos = GRUPOS_ALERTA.map(([v, titulo]) => [v, titulo, lista.filter(t => motivosDe(t).includes(v))
+        .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))]).filter(g => g[2].length);
+      // La clave cambia si cambian sus solicitudes: una tarjeta cerrada vuelve a avisar.
+      return { org, grupos, clave: `${org}|${grupos.map(g => `${g[0]}:${g[2].map(t => t.id)}`).join('|')}` };
+    })
+    .sort((a, b) => (b.grupos[0][0] === 'criticas') - (a.grupos[0][0] === 'criticas') || comparar(a.org, b.org));
 }
 
-function guardarCerradas() {
-  mostrarAlertas();
-}
-
-// Un grupo por tipo; en cada uno, hasta 3 alertas una bajo otra y las siguientes encima.
 function mostrarAlertas() {
   const activas = alertasActivas();
   const boton = document.getElementById('ver-alertas');
   boton.hidden = !activas.length;
   boton.textContent = `⚑ Alertas (${activas.length})`;
   const abiertas = activas.filter(a => !cerradas.has(a.clave));
-  const crearGlobo = ({ t, motivo, clave }, tipo, i) => {
-    const globo = elemento('div', `globo ${tipo}`);
+  const crearGlobo = ({ org, grupos, clave }) => {
+    const globo = elemento('div', `globo ${grupos[0][0] === 'criticas' ? 'critica' : 'vencida'}`);
     globo.setAttribute('role', 'alert');
-    globo.style.setProperty('--corrimiento', `${Math.min(Math.floor(i / 3), 3) * 7}px`);
     const cabeza = elemento('div', 'cabeza');
     const cerrar = elemento('button', 'cerrar', '×');
-    cerrar.setAttribute('aria-label', `Cerrar alerta ${motivo} de ${t.code}`);
-    cerrar.onclick = () => { cerradas.add(clave); guardarCerradas(); };
-    cabeza.append(elemento('span', '', `⚑ ${motivo} · ${t.code}`), cerrar);
-    const pie = elemento('div', 'pie');
-    const ver = elemento('button', '', 'Ver detalle');
-    ver.onclick = () => abrirDetalle(t);
-    pie.append(elemento('span', '', `${t.organization || '—'} · ${fecha(t.createdAt)}`), ver);
-    globo.append(cabeza, elemento('div', 'titulo', t.title), pie);
+    cerrar.setAttribute('aria-label', `Cerrar alerta de ${org}`);
+    cerrar.onclick = () => { cerradas.add(clave); mostrarAlertas(); };
+    cabeza.append(elemento('span', '', `⚑ ${org}`), cerrar);
+    globo.append(cabeza, ...grupos.flatMap(([, titulo, lista]) => {
+      const ul = elemento('ul', '');
+      ul.append(...lista.map(t => {
+        const li = elemento('li', ''), ver = elemento('button', '', `${t.code} · ${t.title}`);
+        ver.title = 'Ver detalle';
+        ver.onclick = () => abrirDetalle(t);
+        li.append(ver);
+        return li;
+      }));
+      return [elemento('h3', '', `${titulo} (${lista.length})`), ul];
+    }));
     return globo;
   };
-  const grupos = GRUPOS_ALERTA.map(([motivo, tipo, titulo]) => {
-    const lista = abiertas.filter(a => a.motivo === motivo);
-    if (!lista.length) return null;
-    const grupo = elemento('section', `grupo-alertas ${tipo}`);
-    const ranuras = [0, 1, 2].slice(0, lista.length).map(() => elemento('div', 'ranura'));
-    lista.forEach((a, i) => ranuras[i % 3].append(crearGlobo(a, tipo, i)));
-    grupo.append(elemento('h2', '', `${titulo} (${lista.length})`), ...ranuras);
-    return grupo;
-  }).filter(Boolean);
   const todas = elemento('button', '', `Cerrar todas (${abiertas.length})`);
   todas.id = 'cerrar-todas';
-  todas.onclick = () => { abiertas.forEach(a => cerradas.add(a.clave)); guardarCerradas(); };
-  document.getElementById('alertas').replaceChildren(...(abiertas.length > 1 ? [todas] : []), ...grupos);
+  todas.onclick = () => { abiertas.forEach(a => cerradas.add(a.clave)); mostrarAlertas(); };
+  document.getElementById('alertas').replaceChildren(...(abiertas.length > 1 ? [todas] : []), ...abiertas.map(crearGlobo));
 }
 
 // Al cambiar una regla se vuelve a avisar de todo lo que corresponda.
@@ -1452,7 +1453,7 @@ function mostrarReglas() {
   document.getElementById('arbol-alertas').replaceChildren(
     ...organizaciones.map(org => rama(org, org, reglaDe(org), tickets.filter(t => t.organization === org),
       r => { reglas.orgs[org] = r; cambiarRegla(); })));
-  const sirve = r => r.activa && (r.nuevas || r.criticas);
+  const sirve = r => r.activa && (r.vencidas || r.criticas);
   document.getElementById('aviso-reglas').textContent = organizaciones.map(reglaDe).some(sirve)
     ? '' : '⚠ No habrá alertas: activa una organización y marca al menos un tipo de aviso.';
 }
@@ -1470,12 +1471,12 @@ async function cargar(silencioso = false) {
     const datos = await r.json().catch(() => ({ error: 'respuesta no válida del servidor' }));
     if (!r.ok) throw new Error(datos.error);
     document.getElementById('actualizado').textContent = `· actualizado a las ${new Date().toLocaleTimeString('es-CL')}`;
+    registrar(datos); // antes de comparar: un SLA puede vencer sin que cambien los datos
     const respuesta = JSON.stringify(datos);
     // Sin cambios no se redibuja, para que la pantalla no parpadee.
     if (silencioso && respuesta === ultimaRespuesta) return;
     ultimaRespuesta = respuesta;
     tickets = datos;
-    registrar(tickets);
     llenarFiltros();
     mostrar();
     mostrarInforme();
@@ -1571,7 +1572,7 @@ document.getElementById('descargar-pdf').onclick = () => {
   print();
 };
 // Subir este número con cada cambio que se entregue.
-const VERSION = '1.3';
+const VERSION = '1.4';
 document.getElementById('version').textContent = `Versión ${VERSION}`;
 window.onhashchange = cambiarVista;
 // El botón vuelve a mostrar las alertas que se cerraron.
