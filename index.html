@@ -159,7 +159,7 @@
   #ver-alertas { background: #a50f15; border-color: #a50f15; color: #fff; }
   #alertas { position: fixed; top: 90px; right: 16px; z-index: 20; width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px 4px; }
   .globo { flex: none; background: var(--aviso); color: #fff; border: 2px solid #fff; border-radius: 14px; box-shadow: 0 8px 20px rgba(15,23,42,.35); padding: 10px 12px 12px; animation: entrar .35s ease-out; }
-  .globo.critica { --aviso: #a50f15; } .globo.vencida { --aviso: #8a3b00; }
+  .globo.critica { --aviso: #a50f15; } .globo.vencida { --aviso: #8a3b00; } .globo.por-vencer { --aviso: #6b5300; }
   .globo .cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
   .globo .cerrar { background: transparent; border: 0; color: #fff; font-size: 22px; line-height: 1; padding: 0 8px; }
   .globo h3 { margin: 8px 0 4px; font-size: 13px; color: #fff; }
@@ -1325,6 +1325,7 @@ function registrar(lista) {
       const respuesta = primero || t.resolvedAt;
       t.sla.firstCommentAt = primero || null;
       t.sla.overdue = (respuesta ? Date.parse(respuesta) : Date.now()) > Date.parse(t.sla.dueAt);
+      t.sla.dueSoon = !respuesta && !t.sla.overdue && Date.parse(t.sla.dueAt) - Date.now() <= 24 * 3600 * 1000;
     }
     if (t.status && !ESTADOS[t.status]) { ESTADOS[t.status] = t.status; COLOR_ESTADO[t.status] = '#64748b'; }
     if (t.priority && !PRIORIDADES[t.priority]) { PRIORIDADES[t.priority] = t.priority; COLOR_PRIORIDAD[t.priority] = '#64748b'; }
@@ -1334,24 +1335,26 @@ function registrar(lista) {
 // Alertas cerradas: solo hasta que se vuelva a ingresar o actualizar la página.
 const cerradas = new Set();
 // Reglas por organización (quedan guardadas en este navegador).
-// Una organización recién detectada empieza activada y avisando de sus críticas y vencidas.
-const POR_DEFECTO = { activa: true, vencidas: true, criticas: true };
+// Una organización recién detectada empieza activada y avisando de sus vencidas, por vencer y críticas.
+const POR_DEFECTO = { activa: true, vencidas: true, porVencer: true, criticas: true };
 const reglas = { orgs: JSON.parse(localStorage.getItem('reglasAlertas') || '{}').orgs || {} };
 const reglaDe = org => ({ ...POR_DEFECTO, ...(Object.hasOwn(reglas.orgs, org) ? reglas.orgs[org] : {}) });
 
-const TIPOS_AVISO = [['criticas', 'Criticidad: solo las críticas'], ['vencidas', 'Vencidas (SLA)']];
+const TIPOS_AVISO = [['vencidas', 'Vencidas (SLA)'], ['porVencer', 'Por vencer: menos de 24 horas sin primer comentario'], ['criticas', 'Criticidad: solo las críticas']];
 const cumple = {
   criticas: t => t.priority === 'critical' && t.status !== 'closed',
   vencidas: t => Boolean(t.sla?.overdue) && t.status !== 'closed',
+  porVencer: t => Boolean(t.sla?.dueSoon) && t.status !== 'closed',
 };
 // Tipos de aviso que cumple una solicitud según la regla de su organización.
-const GRUPOS_ALERTA = [['criticas', 'Críticas'], ['vencidas', 'Vencidas']];
+const GRUPOS_ALERTA = [['vencidas', 'Vencidas'], ['porVencer', 'Por vencer'], ['criticas', 'Críticas']];
+const tieneCriticas = a => a.grupos.some(g => g[0] === 'criticas');
 const motivosDe = t => {
   const r = reglaDe(t.organization || '—');
   return r.activa ? GRUPOS_ALERTA.filter(([v]) => r[v] && cumple[v](t)).map(([v]) => v) : [];
 };
 
-// Una tarjeta por organización, con sus críticas y sus vencidas. Primero las que tienen críticas.
+// Una tarjeta por organización, con sus vencidas, por vencer y críticas. Primero las que tienen críticas.
 function alertasActivas() {
   return agrupar(tickets.filter(t => motivosDe(t).length), t => t.organization)
     .map(([org, lista]) => {
@@ -1360,7 +1363,7 @@ function alertasActivas() {
       // La clave cambia si cambian sus solicitudes: una tarjeta cerrada vuelve a avisar.
       return { org, grupos, clave: `${org}|${grupos.map(g => `${g[0]}:${g[2].map(t => t.id)}`).join('|')}` };
     })
-    .sort((a, b) => (b.grupos[0][0] === 'criticas') - (a.grupos[0][0] === 'criticas') || comparar(a.org, b.org));
+    .sort((a, b) => tieneCriticas(b) - tieneCriticas(a) || comparar(a.org, b.org));
 }
 
 function mostrarAlertas() {
@@ -1370,7 +1373,7 @@ function mostrarAlertas() {
   boton.textContent = `⚑ Alertas (${activas.length})`;
   const abiertas = activas.filter(a => !cerradas.has(a.clave));
   const crearGlobo = ({ org, grupos, clave }) => {
-    const globo = elemento('div', `globo ${grupos[0][0] === 'criticas' ? 'critica' : 'vencida'}`);
+    const globo = elemento('div', `globo ${tieneCriticas({ grupos }) ? 'critica' : grupos[0][0] === 'vencidas' ? 'vencida' : 'por-vencer'}`);
     globo.setAttribute('role', 'alert');
     const cabeza = elemento('div', 'cabeza');
     const cerrar = elemento('button', 'cerrar', '×');
@@ -1431,7 +1434,7 @@ function rama(clave, titulo, regla, solicitudes, cambiar) {
   const marcados = TIPOS_AVISO.filter(([v]) => regla[v]).length;
   const total = solicitudes.reduce((n, t) => n + motivosDe(t).length, 0);
   cabeza.append(expandir, activa, nombreOrg,
-    elemento('small', '', !regla.activa ? 'apagada' : `${marcados} de 2 tipos · ${cuantas(total)}`));
+    elemento('small', '', !regla.activa ? 'apagada' : `${marcados} de ${TIPOS_AVISO.length} tipos · ${cuantas(total)}`));
   const hijos = elemento('div', 'rama-hijos');
   hijos.hidden = !abiertas.has(clave);
   hijos.append(...TIPOS_AVISO.map(([v, texto_]) => {
@@ -1453,7 +1456,7 @@ function mostrarReglas() {
   document.getElementById('arbol-alertas').replaceChildren(
     ...organizaciones.map(org => rama(org, org, reglaDe(org), tickets.filter(t => t.organization === org),
       r => { reglas.orgs[org] = r; cambiarRegla(); })));
-  const sirve = r => r.activa && (r.vencidas || r.criticas);
+  const sirve = r => r.activa && TIPOS_AVISO.some(([v]) => r[v]);
   document.getElementById('aviso-reglas').textContent = organizaciones.map(reglaDe).some(sirve)
     ? '' : '⚠ No habrá alertas: activa una organización y marca al menos un tipo de aviso.';
 }
@@ -1572,7 +1575,7 @@ document.getElementById('descargar-pdf').onclick = () => {
   print();
 };
 // Subir este número con cada cambio que se entregue.
-const VERSION = '1.4';
+const VERSION = '1.5';
 document.getElementById('version').textContent = `Versión ${VERSION}`;
 window.onhashchange = cambiarVista;
 // El botón vuelve a mostrar las alertas que se cerraron.
